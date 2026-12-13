@@ -45,7 +45,9 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 .n:focus{outline:none}
 .n:focus-visible .ring{opacity:.6}
 .hero{position:relative;height:230px;overflow:hidden;border-radius:20px 20px 0 0}
-.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero svg,.hero img{position:absolute;inset:0;width:100%;height:100%}
+.hero img{object-fit:cover;object-position:center 45%}
+.hero.photo{height:280px}
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:60px;background:linear-gradient(transparent,rgba(30,20,40,.9))}
 .body{padding:20px 24px 26px}
 .close{position:sticky;top:12px;float:right;margin:12px 12px -48px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(18,12,24,.6);color:var(--ink);font:20px/1 Roboto,sans-serif;cursor:pointer}
@@ -124,6 +126,7 @@ const things=[
   {id:'brooklyn',label:'Brooklyn',kind:'Place',note:'New York City borough.',facets:['new york','places','home']},
   {id:'yankees',label:'New York Yankees',kind:'Team',note:'Baseball team from the Bronx.',facets:['new york','sport','fandom','baseball']},
   {id:'jets',label:'New York Jets',kind:'Team',note:'NFL football team.',facets:['new york','sport','fandom','football']},
+  {id:'arielle',label:'Arielle',kind:'Person',note:'My beautiful girlfriend of two and a half years.',facets:['people','love'],photo:'img/arielle.jpg'},
   {id:'birthright-excel',label:'Birthright Excel',kind:'Fellowship',note:'Fellowship for young professionals with summer internships in Israel.',facets:['fellowship','career','community','leadership']}
 ];
 /* -------------------------------- */
@@ -306,8 +309,8 @@ function open(n){
   n.fx=n.x;n.fy=n.y; // hold it still while it's open
   const rel=nb(n).map(l=>other(l,n));
   panel.innerHTML=`<button type="button" class="close" aria-label="Close">×</button>`
-   +(n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
-   +`<div class="body" style="${n.art?'':'padding-top:28px'}"><h2>${esc(n.label)}</h2><div class="k">${esc(n.kind)}</div>`
+   +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
+   +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}"><h2>${esc(n.label)}</h2><div class="k">${esc(n.kind)}</div>`
    +`<div class="story">${(n.story||[n.note]).filter(Boolean).map(p=>'<p>'+storyHTML(p)+'</p>').join('')}</div>`
    +(n.url&&/^https:\/\//.test(n.url)?`<a class="visit" href="${esc(n.url)}">Visit ${esc(n.url.replace(/^https:\/\/(www\.)?/,'').replace(/\/.*$/,''))} →</a>`:'')
    +(rel.length?`<div class="sect"><h3>Connected</h3><div class="chips">${rel.map(r=>`<button type="button" class="chip" data-id="${esc(r.id)}"><i style="width:8px;height:8px;border-radius:50%;background:${r.c}"></i>${esc(r.label)}</button>`).join('')}</div></div>`:'')
