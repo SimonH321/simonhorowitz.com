@@ -145,8 +145,12 @@ const things=[
 ];
 /* -------------------------------- */
 
-// Books come from Goodreads: a daily job reads the public "read" shelf and writes books.json beside this page
-try{const r=await fetch('books.json',{cache:'no-cache'});if(r.ok){const list=await r.json(),b=things.find(t=>t.id==='books');if(b&&Array.isArray(list))b.children=list.filter(x=>x&&x.id&&x.label)}}catch(e){}
+// Books live in books.csv beside this page: one book per line, columns title,author,rating,review,tags,link (tags separated by ;)
+const parseCSV=t=>{const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===',' ){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out};
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+try{const r=await fetch('books.csv',{cache:'no-cache'});if(r.ok){const [head,...rows]=parseCSV(await r.text()),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
+  if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='b-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
+    return {id,label:title,by:v('author'),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link')}}).filter(Boolean)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
@@ -240,8 +244,8 @@ function ambient(alpha){
   if(matched)for(const n of vis)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
 const sim=d3.forceSimulation()
-  .force('link',d3.forceLink().id(d=>d.id).distance(d=>d.k?62:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.7:d.source.lvl&&d.target.lvl?.15:.08+d.w*.1))
-  .force('charge',d3.forceManyBody().strength(d=>d.lvl?-120:-340))
+  .force('link',d3.forceLink().id(d=>d.id).distance(d=>d.k?70+Math.sqrt(d.source.kids.length)*14:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.7:d.source.lvl&&d.target.lvl?.15:.08+d.w*.1))
+  .force('charge',d3.forceManyBody().strength(d=>d.lvl?-230:-340))
   .force('x',d3.forceX(0).strength(.035)).force('y',d3.forceY(0).strength(.05))
   .force('collide',d3.forceCollide(d=>d.lvl?R(d)+14+Math.min(d.label.length,26)*2.1:R(d)+22+d.label.length*2.6).strength(.9))
   .force('ambient',ambient)
