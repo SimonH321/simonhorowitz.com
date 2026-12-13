@@ -82,6 +82,16 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .dim{opacity:.13}
 .el{font-size:12px;fill:var(--mute);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .spark{fill:#fff;transition:opacity .3s}
+.n .orbit{fill:none;stroke:#fff;stroke-opacity:.45;stroke-dasharray:2 3}
+.n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
+.n.kid text{font-size:13px;fill:#ddd3e6}
+.n.new{animation:pop .6s ease-out}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.hull.coll path{fill-opacity:.06;stroke-dasharray:3 4}
+.ek{stroke-dasharray:1 3}
+.crumb{background:none;border:0;color:var(--mute);font:14px Roboto,system-ui,sans-serif;padding:0;margin:0 0 10px;cursor:pointer}
+.crumb:hover{color:var(--ink)}
+#panel .row small{margin-top:1px}
 @media(max-width:700px){
   .top{flex-direction:column;align-items:stretch;gap:12px}.side{width:100%}#res{max-height:34vh}.hint{display:none}
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:72svh;border-radius:20px 20px 0 0;transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -109,7 +119,9 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 <script>
 {
 /* ---------- YOUR MAP ----------
-   {id, label, kind, note, facets:[shared traits], links?:[ids it connects to directly], story?:[paragraphs, [[id]] links to another thing], art?, url?} */
+   {id, label, kind, note, facets:[shared traits], links?:[ids it connects to directly], story?:[paragraphs, [[id]] links to another thing], art?, photo?, url?}
+   A thing with children:[...] is a collection: its items stay hidden until it's opened or a search finds them.
+   Item: {id, label, by?, review?, facets?:[traits], links?, url?} */
 const things=[
   {id:'washu',label:'WashU',kind:'University · St. Louis',note:'Washington University in St. Louis.',facets:['education','places','st. louis'],links:['bridge','arielle'],art:'washu',
    story:['I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].','It’s also where I met [[arielle]].']},
@@ -122,6 +134,7 @@ const things=[
   {id:'running',label:'Running',kind:'Activity',note:'Running for fitness.',facets:['fitness','sport','endurance']},
   {id:'spikeball',label:'Spikeball',kind:'Game',note:'Roundnet: a two-on-two game of bouncing a ball off a small round net.',facets:['sport','games','outdoors']},
   {id:'nyt-games',label:'NYT Games',kind:'Game',note:'New York Times puzzle games such as Wordle, Connections and the Crossword.',facets:['games','puzzles','new york'],url:'https://www.nytimes.com/crosswords'},
+  {id:'books',label:'Books',kind:'Collection',note:'Books I’ve read, with short reviews.',facets:['reading','ideas'],childKind:'Book',children:[]},
   {id:'works-in-progress',label:'Works in Progress',kind:'Magazine',note:'Magazine of essays on new and underrated ideas for progress.',facets:['reading','ideas','progress']},
   {id:'brooklyn',label:'Brooklyn',kind:'Place',note:'New York City borough.',facets:['new york','places','home']},
   {id:'yankees',label:'New York Yankees',kind:'Team',note:'Baseball team from the Bronx.',facets:['new york','sport','fandom','baseball']},
@@ -176,78 +189,130 @@ const PAL=['#ff8fa3','#b9a4ff','#7fe3c8','#8cc8ff','#ffb38a','#f5d06f'];
 const WHITE='#e9e2ef';
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const colorOf=label=>PAL[hash(label)%PAL.length];
-const nodes=things.map((t,i)=>({...t,i,seed:i*2.399,c:WHITE}));
+// level 0 = things on the main map; level 1 = things inside a collection (e.g. each book inside Books)
+const nodes=[];
+things.forEach((t,i)=>{
+  const p={...t,lvl:0,seed:i*2.399,c:WHITE,kids:[]};nodes.push(p);
+  (t.children||[]).forEach((c,j)=>{const k={...c,id:c.id||t.id+'-'+j,lvl:1,par:p,kind:c.kind||t.childKind||'',facets:c.facets||[],seed:(i*31+j)*1.7,c:WHITE};p.kids.push(k);nodes.push(k)});
+});
+const tops=nodes.filter(n=>!n.lvl);
 const byId=new Map(nodes.map(n=>[n.id,n]));
 const shared=(a,b)=>a.facets.filter(f=>b.facets.includes(f));
 const direct=(a,b)=>(a.links||[]).includes(b.id)||(b.links||[]).includes(a.id);
+const mk=(a,b,o)=>({key:a.id+'|'+b.id,source:a,target:b,s:[],d:false,k:false,w:1,off:Math.random(),...o});
 
+// links on the main map: direct story links, plus each thing's 3 strongest shared-trait neighbours
 const pairs=[];
-for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j],s=shared(a,b),d=direct(a,b);if(s.length||d)pairs.push({a,b,s,d})}
+for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],s=shared(a,b),d=direct(a,b);if(s.length||d)pairs.push({a,b,s,d})}
 const kept=new Set(pairs.filter(p=>p.d));
-nodes.forEach(n=>pairs.filter(p=>!p.d&&(p.a===n||p.b===n)).sort((x,y)=>y.s.length-x.s.length).slice(0,3).forEach(p=>kept.add(p)));
-const links=[...kept].map(p=>({source:p.a.id,target:p.b.id,s:p.s,d:p.d,w:p.d?3:p.s.length,off:Math.random()}));
-const deg=new Map(nodes.map(n=>[n.id,0]));links.forEach(l=>{deg.set(l.source,deg.get(l.source)+1);deg.set(l.target,deg.get(l.target)+1)});
-const R=n=>5+Math.min(deg.get(n.id),5)*1.1;
+tops.forEach(n=>pairs.filter(p=>!p.d&&(p.a===n||p.b===n)).sort((x,y)=>y.s.length-x.s.length).slice(0,3).forEach(p=>kept.add(p)));
+const allLinks=[...kept].map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:p.d?3:p.s.length}));
+// links inside a collection: each item to its collection, items to their 2 closest siblings, and any direct links
+tops.forEach(p=>{
+  p.kids.forEach(k=>allLinks.push(mk(p,k,{k:true,w:2})));
+  const ps=[];for(let i=0;i<p.kids.length;i++)for(let j=i+1;j<p.kids.length;j++){const s=shared(p.kids[i],p.kids[j]);if(s.length)ps.push({a:p.kids[i],b:p.kids[j],s})}
+  const ks=new Set();p.kids.forEach(n=>ps.filter(x=>x.a===n||x.b===n).sort((x,y)=>y.s.length-x.s.length).slice(0,2).forEach(x=>ks.add(x)));
+  ks.forEach(x=>allLinks.push(mk(x.a,x.b,{s:x.s,w:x.s.length})));
+});
+nodes.filter(n=>n.lvl&&n.links).forEach(n=>n.links.forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)allLinks.push(mk(n,o,{d:true,w:3}))}));
+const deg=new Map(tops.map(n=>[n.id,0]));allLinks.forEach(l=>{if(!l.source.lvl&&!l.target.lvl){deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)}});
+const R=n=>n.lvl?4:5+Math.min(deg.get(n.id),5)*1.1;
 const edgeOp=l=>.07+l.w*.06;
+const hasKids=n=>!!(n.kids&&n.kids.length);
 
 const svg=d3.select('#map');
 const bg=svg.append('rect').attr('x',-6000).attr('y',-6000).attr('width',12000).attr('height',12000).attr('fill','url(#dots)');
 const g=svg.append('g');
 const hullG=g.append('g'),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
-const E=edgeG.selectAll('path').data(links).join('path').attr('class','e').attr('stroke-opacity',edgeOp).attr('stroke-width',d=>.6+d.w*.5).attr('stroke-dasharray',d=>d.d?'4 4':null);
-const S=sparkG.selectAll('circle').data(links.filter(l=>l.w>=2)).join('circle').attr('class','spark').attr('r',1.6);
-const N=nodeG.selectAll('g').data(nodes).join('g').attr('class','n').attr('tabindex',0).attr('role','button').attr('aria-label',d=>d.label);
-N.append('circle').attr('class','halo').attr('r',d=>R(d)+12);
-N.append('circle').attr('class','ring').attr('r',d=>R(d)+6);
-N.append('circle').attr('class','core').attr('r',R);
-N.append('text').text(d=>d.label).attr('x',d=>R(d)+9).attr('y',5);
+let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle'),N=nodeG.selectAll('g.n');
+let vis=[],visLinks=[];const shown=new Set(); // which level-1 items are on screen
 
 const size=()=>svg.attr('viewBox',[-innerWidth/2,-innerHeight/2,innerWidth,innerHeight]);
 size();
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let matched=null;const t0=performance.now();
+let matched=null,sel=null,focusN=null,dragging=false;const t0=performance.now();
 function ambient(alpha){
-  if(!still){const t=(performance.now()-t0)/1000;for(const n of nodes){n.vx+=Math.cos(t*.3+n.seed)*.02;n.vy+=Math.sin(t*.26+n.seed*1.3)*.02}}
-  if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
+  if(!still){const t=(performance.now()-t0)/1000;for(const n of vis){n.vx+=Math.cos(t*.3+n.seed)*.02;n.vy+=Math.sin(t*.26+n.seed*1.3)*.02}}
+  if(matched)for(const n of vis)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
-const sim=d3.forceSimulation(nodes)
-  .force('link',d3.forceLink(links).id(d=>d.id).distance(d=>130-d.w*18).strength(d=>.08+d.w*.1))
-  .force('charge',d3.forceManyBody().strength(-340))
+const sim=d3.forceSimulation()
+  .force('link',d3.forceLink().id(d=>d.id).distance(d=>d.k?62:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.7:d.source.lvl&&d.target.lvl?.15:.08+d.w*.1))
+  .force('charge',d3.forceManyBody().strength(d=>d.lvl?-120:-340))
   .force('x',d3.forceX(0).strength(.035)).force('y',d3.forceY(0).strength(.05))
-  .force('collide',d3.forceCollide(d=>R(d)+22+d.label.length*2.6).strength(.9))
+  .force('collide',d3.forceCollide(d=>d.lvl?R(d)+14+Math.min(d.label.length,26)*2.1:R(d)+22+d.label.length*2.6).strength(.9))
   .force('ambient',ambient)
   .stop();
-for(let i=0;i<400;i++)sim.tick(); // start settled, no explosion on load
 
-// dynamic clusters: close together AND sharing a trait; named by their most common trait
+const drag=d3.drag()
+  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
+  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
+  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.012);if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
+function bind(x){
+  x.on('pointerenter',(e,d)=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(d)})
+   .on('pointerleave',e=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(sel)})
+   .on('click',(e,d)=>{e.stopPropagation();open(d)})
+   .on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(d)}})
+   .call(drag);
+}
+function rebuild(heat=true){
+  const before=new Set(vis);
+  vis=[...tops,...nodes.filter(n=>n.lvl&&shown.has(n))];
+  const vs=new Set(vis);
+  visLinks=allLinks.filter(l=>vs.has(l.source)&&vs.has(l.target));
+  vis.forEach(n=>{if(n.lvl&&!before.has(n)){const a=n.seed*7%(Math.PI*2);n.x=n.par.x+Math.cos(a)*24;n.y=n.par.y+Math.sin(a)*24;n.vx=n.vy=0}});
+  sim.nodes(vis);sim.force('link').links(visLinks);
+  E=edgeG.selectAll('path').data(visLinks,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.8:.6+d.w*.5).attr('stroke-dasharray',d=>d.d?'4 4':null));
+  S=sparkG.selectAll('circle').data(visLinks.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6));
+  N=nodeG.selectAll('g.n').data(vis,d=>d.id).join(en=>{
+    const x=en.append('g').attr('class',d=>'n'+(d.lvl?' kid new':'')).attr('tabindex',0).attr('role','button').attr('aria-label',d=>d.label);
+    x.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?8:12));
+    x.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+7);
+    x.append('circle').attr('class','ring').attr('r',d=>R(d)+6);
+    x.append('circle').attr('class','core').attr('r',R);
+    const t=x.append('text').attr('x',d=>R(d)+(hasKids(d)?12:9)).attr('y',d=>d.lvl?4:5);
+    t.append('tspan').text(d=>d.label);
+    t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);
+    bind(x);setTimeout(()=>x.classed('new',false),600);
+    return x;
+  });
+  colorNodes();
+  if(heat)sim.alpha(Math.max(sim.alpha(),.45)).restart();
+}
+
+// dynamic clusters on the main map: close together AND sharing a trait; named by their most common trait
 const D=120;
 function clusters(){
-  const parent=new Map(nodes.map(n=>[n,n]));const find=n=>parent.get(n)===n?n:find(parent.get(n));
-  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j];if(Math.hypot(a.x-b.x,a.y-b.y)<D&&shared(a,b).length)parent.set(find(a),find(b))}
-  const groups=new Map();nodes.forEach(n=>{const r=find(n);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)});
+  const parent=new Map(tops.map(n=>[n,n]));const find=n=>parent.get(n)===n?n:find(parent.get(n));
+  for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j];if(Math.hypot(a.x-b.x,a.y-b.y)<D&&shared(a,b).length)parent.set(find(a),find(b))}
+  const groups=new Map();tops.forEach(n=>{const r=find(n);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)});
   return [...groups.values()].filter(m=>m.length>1).map(m=>{
     const tally={};m.forEach(n=>n.facets.forEach(f=>tally[f]=(tally[f]||0)+1));
     const best=Object.entries(tally).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
-    const label=best&&best[1]>1?best[0]:'';
-    return {m,label,c:label?colorOf(label):WHITE,key:m.map(n=>n.id).sort().join()};
+    const label=best&&best[1]>1?cap(best[0]):'';
+    return {m,label,c:label?colorOf(best[0]):WHITE,key:m.map(n=>n.id).sort().join(),pad:30};
   });
 }
 const line=d3.line().curve(d3.curveCatmullRomClosed.alpha(.6));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-function drawHulls(){
-  const cs=clusters();
-  nodes.forEach(n=>n.c=WHITE);cs.forEach(c=>c.m.forEach(n=>n.c=c.c));
-  hullG.selectAll('g').data(cs,d=>d.key).join(en=>{const x=en.append('g').attr('class','hull');x.append('path');x.append('text');return x}).each(function(c){
-    const pts=[];c.m.forEach(n=>{const r=R(n)+30;for(let k=0;k<10;k++){const a=k/10*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
-    const hull=d3.polygonHull(pts),sel=d3.select(this);
-    sel.select('path').attr('d',line(hull)).attr('fill',c.c).attr('stroke',c.c);
-    sel.select('text').text(c.label?cap(c.label):'').attr('x',d3.mean(c.m,n=>n.x)).attr('y',d3.min(hull,p=>p[1])-8).attr('text-anchor','middle').attr('fill',c.c);
-  });
+let cs=[];
+function colorNodes(){
+  nodes.forEach(n=>{if(!n.lvl)n.c=WHITE});cs.forEach(c=>c.m.forEach(n=>n.c=c.c));
+  nodes.forEach(n=>{if(n.lvl)n.c=n.par.c});
   N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>d.c);
 }
+function drawHulls(){
+  cs=clusters();colorNodes();
+  const open_=tops.filter(p=>p.kids.some(k=>shown.has(k))).map(p=>({m:[p,...p.kids.filter(k=>shown.has(k))],label:p.label,c:p.c,key:'p:'+p.id,pad:22,coll:true}));
+  hullG.selectAll('g').data([...cs,...open_],d=>d.key).join(en=>{const x=en.append('g').attr('class',d=>'hull'+(d.coll?' coll':''));x.append('path');x.append('text');return x}).each(function(c){
+    const pts=[];c.m.forEach(n=>{const r=R(n)+c.pad;for(let k=0;k<10;k++){const a=k/10*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
+    const hull=d3.polygonHull(pts),s=d3.select(this);
+    s.select('path').attr('d',line(hull)).attr('fill',c.c).attr('stroke',c.c);
+    s.select('text').text(c.coll?'':c.label).attr('x',d3.mean(c.m,n=>n.x)).attr('y',d3.min(hull,p=>p[1])-8).attr('text-anchor','middle').attr('fill',c.c);
+  });
+}
 const curve=d=>{const s=d.source,t=d.target,mx=(s.x+t.x)/2,my=(s.y+t.y)/2,dx=t.x-s.x,dy=t.y-s.y;return [mx-dy*.12,my+dx*.12]};
-let frame=0,focusN=null;
+let frame=0;
 function render(){
   E.attr('d',d=>{const[cx,cy]=curve(d);return `M${d.source.x},${d.source.y}Q${cx},${cy} ${d.target.x},${d.target.y}`});
   N.attr('transform',d=>`translate(${d.x},${d.y})`);
@@ -255,7 +320,9 @@ function render(){
   if(++frame%3===0)drawHulls();
   if(focusN)drawEdgeLabels(focusN);
 }
-render();drawHulls();
+rebuild(false);
+for(let i=0;i<400;i++)sim.tick(); // start settled, no explosion on load
+drawHulls();render();
 sim.on('tick',render).alphaTarget(still?0:.012).restart();
 
 /* ---------- camera ---------- */
@@ -263,65 +330,76 @@ let tf=d3.zoomIdentity,touched=false;
 const zoom=d3.zoom().scaleExtent([.3,4]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);bg.attr('transform',`translate(${tf.x*.4},${tf.y*.4})`);if(e.sourceEvent)touched=true});
 svg.call(zoom).on('dblclick.zoom',null);
 const narrow=()=>innerWidth<=700;
-function fit(ms){
-  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),w=d3.max(xs)-d3.min(xs)+280,h=d3.max(ys)-d3.min(ys)+200;
+function fit(ms,list=tops){
+  const xs=list.map(n=>n.x),ys=list.map(n=>n.y),w=d3.max(xs)-d3.min(xs)+280,h=d3.max(ys)-d3.min(ys)+200;
   const top=narrow()?150:90,k=Math.min(1.3,Math.max(.4,Math.min(innerWidth/w,(innerHeight-top-30)/h)));
   const t=d3.zoomIdentity.translate(-d3.mean(xs)*k,-d3.mean(ys)*k+top/2).scale(k);
   ms?svg.transition().duration(ms).call(zoom.transform,t):svg.call(zoom.transform,t);
 }
 fit(0);requestAnimationFrame(()=>svg.classed('ready',true));
-function frameNode(n){ // bring a node into the open part of the screen beside the panel
-  const k=Math.max(tf.k,1.15),ox=narrow()?0:-(Math.min(420,innerWidth-32)+40)/2,oy=narrow()?-innerHeight*.28:20;
-  svg.transition().duration(800).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(ox-n.x*k,oy-n.y*k).scale(k));
+function frameNode(n){ // bring a node (and its collection, if open) into the open part of the screen beside the panel
+  const grp=hasKids(n)?[n,...n.kids]:[n],cx=d3.mean(grp,d=>d.x),cy=d3.mean(grp,d=>d.y);
+  const span=hasKids(n)?Math.max(d3.max(grp,d=>d.x)-d3.min(grp,d=>d.x),d3.max(grp,d=>d.y)-d3.min(grp,d=>d.y))+260:0;
+  const room=narrow()?innerWidth:innerWidth-460;
+  const k=span?Math.max(.5,Math.min(1.4,room/span,(innerHeight*(narrow()?.45:.8))/span)):Math.max(tf.k,1.15);
+  const ox=narrow()?0:-(Math.min(420,innerWidth-32)+40)/2,oy=narrow()?-innerHeight*.28:20;
+  svg.transition().duration(800).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(ox-cx*k,oy-cy*k).scale(k));
 }
 let rt;addEventListener('resize',()=>{size();clearTimeout(rt);rt=setTimeout(()=>{if(sel)frameNode(sel);else if(!touched)fit(500)},200)});
 
 /* ---------- interaction ---------- */
-const nb=n=>links.filter(l=>l.source===n||l.target===n);
+const nb=n=>visLinks.filter(l=>l.source===n||l.target===n);
 const other=(l,n)=>l.source===n?l.target:l.source;
 function drawEdgeLabels(n){
-  elG.selectAll('text').data(nb(n)).join('text').attr('class','el').text(d=>d.d?'story':d.s.join(' · '))
+  elG.selectAll('text').data(nb(n).filter(l=>!l.k)).join('text').attr('class','el').text(d=>d.d?'story':d.s.join(' · '))
     .attr('x',d=>{const[cx]=curve(d);return (d.source.x+2*cx+d.target.x)/4}).attr('y',d=>{const[,cy]=curve(d);return (d.source.y+2*cy+d.target.y)/4});
 }
 function spotlight(n){ // n = node to focus, or null to restore
   focusN=n;
   if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false);S.classed('dim',false);hullG.classed('dim',false);return}
   const ls=nb(n),near=new Set([n,...ls.map(l=>other(l,n))]);
-  N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!ls.includes(l));S.classed('dim',l=>!ls.includes(l));hullG.classed('dim',true);drawEdgeLabels(n);
+  if(n.lvl)n.par.kids.forEach(k=>{if(shown.has(k))near.add(k)}); // inside a collection, keep the whole collection lit
+  const lit=l=>near.has(l.source)&&near.has(l.target);
+  N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l));S.classed('dim',l=>!lit(l));
+  hullG.selectAll('g').classed('dim',d=>!(d.coll&&d.m.includes(n.lvl?n.par:n)));drawEdgeLabels(n);
 }
-let dragging=false;
-N.on('pointerenter',(e,d)=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(d)})
- .on('pointerleave',e=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(sel)});
-
-N.call(d3.drag()
-  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
-  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
-  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.012);if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}}));
+const collOf=n=>n?(n.lvl?n.par:hasKids(n)?n:null):null;
+const hitKids=()=>matched?nodes.filter(k=>k.lvl&&matched.has(k.id)):[];
+function refresh(){ // decide which inner items are on screen: the open collection, plus any search hits
+  const c=collOf(sel);shown.clear();[...(c?c.kids:[]),...hitKids()].forEach(k=>shown.add(k));rebuild();
+}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pill=n=>`<button type="button" class="go" data-id="${esc(n.id)}"><i style="background:${n.c}"></i>${esc(n.label)}</button>`;
+const dot=n=>`<i style="background:${n.c}"></i>`;
+const pill=n=>`<button type="button" class="go" data-id="${esc(n.id)}">${dot(n)}${esc(n.label)}</button>`;
 const storyHTML=p=>esc(p).replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.has(id)?pill(byId.get(id)):m);
+const firstLine=s=>{s=String(s||'');const m=s.match(/^.*?[.!?](\s|$)/);return (m?m[0]:s).trim()};
 const panel=document.getElementById('panel'),hint=document.getElementById('hint'),res=document.getElementById('res');
-let sel=null;
+function card(n){
+  const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
+  const rel=nb(n).map(l=>other(l,n)).filter(r=>!(n.kids||[]).includes(r)&&r!==n.par);
+  const kindLine=n.lvl?[n.kind,n.by].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
+  return `<button type="button" class="close" aria-label="Close">×</button>`
+   +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
+   +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}">`
+   +(n.lvl?`<button type="button" class="crumb" data-id="${esc(n.par.id)}">← ${esc(n.par.label)}</button>`:'')
+   +`<h2>${esc(n.label)}</h2><div class="k">${esc(kindLine||'')}</div>`
+   +(paras.length?`<div class="story">${paras.map(p=>'<p>'+storyHTML(p)+'</p>').join('')}</div>`:'')
+   +(n.url&&/^https:\/\//.test(n.url)?`<a class="visit" href="${esc(n.url)}">Visit ${esc(n.url.replace(/^https:\/\/(www\.)?/,'').replace(/\/.*$/,''))} →</a>`:'')
+   +(n.children?`<div class="sect"><h3>Inside</h3>${n.kids.length?n.kids.map(k=>`<button type="button" class="row" data-id="${esc(k.id)}">${dot(k)}<span><b>${esc(k.label)}</b>${k.by||k.review||k.note?`<small>${esc([k.by,firstLine(k.review||k.note)].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join(''):'<p class="st">Nothing here yet.</p>'}</div>`:'')
+   +(rel.length?`<div class="sect"><h3>Connected</h3><div class="chips">${rel.map(r=>`<button type="button" class="chip" data-id="${esc(r.id)}">${dot(r)}${esc(r.label)}</button>`).join('')}</div></div>`:'')
+   +(n.facets.length?`<div class="sect"><h3>Traits</h3><div class="chips">${n.facets.map(f=>`<button type="button" class="chip" data-f="${esc(f)}">${esc(cap(f))}</button>`).join('')}</div></div>`:'')
+   +(n.art&&CREDIT[n.art]?`<div class="credit">${esc(CREDIT[n.art])}</div>`:'')+`</div>`;
+}
 function open(n){
   if(sel&&sel!==n){sel.fx=null;sel.fy=null}
-  sel=n;N.classed('sel',d=>d===n);
-  if(!n){panel.classList.remove('open');spotlight(null);hint.style.opacity=1;return}
+  sel=n;refresh();N.classed('sel',d=>d===n);
+  if(!n){panel.classList.remove('open');matched?paintHits():spotlight(null);hint.style.opacity=1;return}
   n.fx=n.x;n.fy=n.y; // hold it still while it's open
-  const rel=nb(n).map(l=>other(l,n));
-  panel.innerHTML=`<button type="button" class="close" aria-label="Close">×</button>`
-   +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
-   +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}"><h2>${esc(n.label)}</h2><div class="k">${esc(n.kind)}</div>`
-   +`<div class="story">${(n.story||[n.note]).filter(Boolean).map(p=>'<p>'+storyHTML(p)+'</p>').join('')}</div>`
-   +(n.url&&/^https:\/\//.test(n.url)?`<a class="visit" href="${esc(n.url)}">Visit ${esc(n.url.replace(/^https:\/\/(www\.)?/,'').replace(/\/.*$/,''))} →</a>`:'')
-   +(rel.length?`<div class="sect"><h3>Connected</h3><div class="chips">${rel.map(r=>`<button type="button" class="chip" data-id="${esc(r.id)}"><i style="width:8px;height:8px;border-radius:50%;background:${r.c}"></i>${esc(r.label)}</button>`).join('')}</div></div>`:'')
-   +`<div class="sect"><h3>Traits</h3><div class="chips">${n.facets.map(f=>`<button type="button" class="chip" data-f="${esc(f)}">${esc(cap(f))}</button>`).join('')}</div></div>`
-   +(n.art&&CREDIT[n.art]?`<div class="credit">${esc(CREDIT[n.art])}</div>`:'')+`</div>`;
-  panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;
-  if(!matched)spotlight(n);
-  frameNode(n);
+  panel.innerHTML=card(n);panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;
+  matched?paintHits():spotlight(n);
+  setTimeout(()=>{frameNode(n);if(!matched)spotlight(n)},hasKids(n)?450:0); // let a collection unfold before framing it
 }
-N.on('click',(e,d)=>{e.stopPropagation();open(d)}).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(d)}});
 svg.on('click',()=>{if(sel)open(null)});
 panel.addEventListener('click',e=>{
   if(e.target.closest('.close'))return open(null);
@@ -329,25 +407,34 @@ panel.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){open(null);q.value=f.dataset.f;q.dispatchEvent(new Event('input'))}
 });
 document.getElementById('home').addEventListener('click',()=>{open(null);clearSearch();fit(700)});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(sel)open(null);else clearSearch()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(sel)open(sel.lvl?sel.par:null);else clearSearch()}});
 
 /* ---------- search ---------- */
 const q=document.getElementById('q'),go=document.getElementById('go');
-function highlight(ids){
-  if(!ids){matched=null;N.classed('hit',false);spotlight(sel);sim.alpha(.3);return}
-  const hits=new Set(ids.filter(id=>byId.has(id)));matched=hits;focusN=null;elG.selectAll('text').remove();
-  N.classed('hit',d=>hits.has(d.id)).classed('dim',d=>!hits.has(d.id)).classed('on',false);
-  E.classed('dim',l=>!(hits.has(l.source.id)&&hits.has(l.target.id)));S.classed('dim',l=>!(hits.has(l.source.id)&&hits.has(l.target.id)));hullG.classed('dim',true);
-  sim.alpha(.6).restart();
+function paintHits(){
+  focusN=null;elG.selectAll('text').remove();
+  const lit=new Set(matched);nodes.forEach(n=>{if(n.lvl&&matched.has(n.id))lit.add(n.par.id)}); // a hit inside a collection keeps its collection lit
+  const on=l=>lit.has(l.source.id)&&lit.has(l.target.id);
+  N.classed('hit',d=>matched.has(d.id)).classed('dim',d=>!lit.has(d.id)).classed('on',false).classed('sel',d=>d===sel);
+  E.classed('dim',l=>!on(l));S.classed('dim',l=>!on(l));hullG.selectAll('g').classed('dim',d=>!d.coll);
 }
+function highlight(ids){
+  matched=ids?new Set(ids.filter(id=>byId.has(id))):null;
+  refresh();
+  if(!matched){N.classed('hit',false);spotlight(sel);sim.alpha(.3);return}
+  paintHits();sim.alpha(.6).restart();
+  clearTimeout(ht);if(matched.size)ht=setTimeout(()=>{if(matched&&!sel)fit(700,vis.filter(n=>matched.has(n.id)))},700); // bring the results into view
+}
+let ht;
 function clearSearch(){ctl?.abort();q.value='';res.hidden=true;go.disabled=false;highlight(null)}
 function show(status,tie,rows){
   res.hidden=false;
-  res.innerHTML='<div class="st">'+esc(status)+'</div>'+(tie?'<div class="tie">'+esc(tie)+'</div>':'')+rows.map(r=>{const n=byId.get(r.id);return '<button type="button" class="row" data-id="'+esc(r.id)+'"><i style="background:'+n.c+'"></i><span><b>'+esc(n.label)+'</b>'+(r.why?'<small>'+esc(r.why)+'</small>':'')+'</span></button>'}).join('');
+  res.innerHTML='<div class="st">'+esc(status)+'</div>'+(tie?'<div class="tie">'+esc(tie)+'</div>':'')+rows.map(r=>{const n=byId.get(r.id),sub=[n.lvl?'In '+n.par.label:'',r.why].filter(Boolean).join(' · ');return '<button type="button" class="row" data-id="'+esc(r.id)+'">'+dot(n)+'<span><b>'+esc(n.label)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>'}).join('');
 }
 res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(byId.get(b.dataset.id))});
 const words=s=>String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[];
-const literal=query=>{const terms=words(query);return nodes.filter(n=>terms.every(t=>words([n.label,n.kind,n.note,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ')).some(w=>w.startsWith(t)))).map(n=>({id:n.id}))};
+const text=n=>[n.label,n.kind,n.by,n.note,n.review,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ');
+const literal=query=>{const terms=words(query);return nodes.filter(n=>terms.length&&terms.every(t=>words(text(n)).some(w=>w.startsWith(t)))).map(n=>({id:n.id}))};
 let ctl=null;const samplePromise=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
 q.addEventListener('input',()=>{
   ctl?.abort();go.disabled=false;
@@ -356,7 +443,7 @@ q.addEventListener('input',()=>{
   const r=literal(q.value);highlight(r.map(x=>x.id));
   show(r.length?r.length+' by name · press Search to look by meaning':'Press Search to look by meaning','',r);
 });
-const catalog=()=>nodes.map(n=>({id:n.id,name:n.label,type:n.kind,note:n.note||null,traits:n.facets,story:n.story?n.story.join(' ').replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.get(id)?.label||id):null}));
+const catalog=()=>nodes.map(n=>({id:n.id,name:n.label,type:n.kind||null,in:n.lvl?n.par.label:null,by:n.by||null,note:n.note||null,review:n.review||null,traits:n.facets,story:n.story?n.story.join(' ').replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.get(id)?.label||id):null}));
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const query=q.value.trim();if(!query)return;
@@ -365,15 +452,15 @@ document.getElementById('f').addEventListener('submit',async e=>{
   if(!sample){const r=literal(query);highlight(r.map(x=>x.id));show(r.length?r.length+' by name (search by meaning is not available here)':'Nothing found by name','',r);return}
   ctl?.abort();ctl=new AbortController();go.disabled=true;
   show('Thinking…','',[]);
-  const prompt=`You are the search engine for a personal website that maps things one person likes.
+  const prompt=`You are the search engine for a personal website that maps things one person likes. Some entries sit inside a collection (their "in" field names it, e.g. a book inside Books).
 Search query: ${JSON.stringify(query)}
 
 Catalog (JSON):
 ${JSON.stringify(catalog())}
 
-Find every entry that genuinely relates to the query by what it actually IS: its purpose, subject, use, the need it serves, or the person's story about it. Include close and adjacent matches a thoughtful friend would surface (e.g. "recovery" relates to sleep and training tools), not only exact ones.
+Find every entry, top-level or inside a collection, that genuinely relates to the query by what it actually IS: its purpose, subject, maker or publisher, use, the need it serves, or the person's story or review of it. Include close and adjacent matches a thoughtful friend would surface (e.g. "Stripe" relates to the company and to books published by Stripe Press), not only exact ones.
 Rules:
-- Judge each entry by its note, traits and story, plus your knowledge of that specific item only where you are certain.
+- Judge each entry by its note, traits, review and story, plus your knowledge of that specific item only where you are certain.
 - Never match on surface word overlap in a name.
 - Precision matters as much as recall: leave out anything you would have to stretch to connect.
 Reply with only JSON: {"matches":[{"id":"...","why":"one short plain sentence on how it relates"}],"connection":"one short sentence on what ties the matches together, or empty string"}. Order best first. Use only ids from the catalog. Return {"matches":[],"connection":""} if nothing fits.`;
