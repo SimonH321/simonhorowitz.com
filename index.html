@@ -117,7 +117,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-{
+(async()=>{
 /* ---------- YOUR MAP ----------
    {id, label, kind, note, facets:[shared traits], links?:[ids it connects to directly], story?:[paragraphs, [[id]] links to another thing], art?, photo?, url?}
    A thing with children:[...] is a collection: its items stay hidden until it's opened or a search finds them.
@@ -144,6 +144,9 @@ const things=[
   {id:'birthright-excel',label:'Birthright Excel',kind:'Fellowship',note:'Fellowship for young professionals with summer internships in Israel.',facets:['fellowship','career','community','leadership']}
 ];
 /* -------------------------------- */
+
+// Books come from Goodreads: a daily job reads the public "read" shelf and writes books.json beside this page
+try{const r=await fetch('books.json',{cache:'no-cache'});if(r.ok){const list=await r.json(),b=things.find(t=>t.id==='books');if(b&&Array.isArray(list))b.children=list.filter(x=>x&&x.id&&x.label)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
@@ -378,7 +381,7 @@ const panel=document.getElementById('panel'),hint=document.getElementById('hint'
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
   const rel=nb(n).map(l=>other(l,n)).filter(r=>!(n.kids||[]).includes(r)&&r!==n.par);
-  const kindLine=n.lvl?[n.kind,n.by].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
+  const kindLine=n.lvl?[n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
    +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
    +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}">`
@@ -476,7 +479,7 @@ Reply with only JSON: {"matches":[{"id":"...","why":"one short plain sentence on
     show(why+(r.length?' · showing name matches':''),'',r);
   }finally{go.disabled=false}
 });
-}
+})();
 </script>
 </body>
 </html>
