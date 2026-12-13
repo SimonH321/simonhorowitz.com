@@ -1,0 +1,12 @@
+name: Probe Goodreads feed
+on:
+  push:
+    paths: [".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "review/list_rss/136051332?shelf=read" "review/list_rss/136051332" "review/list_rss/136051332-simon?shelf=read" "review/list/136051332?shelf=read" "user/show/136051332"; do
+            echo "$u -> $(curl -s -o /dev/null -w '%{http_code}' -A 'Mozilla/5.0' "https://www.goodreads.com/$u")"
+          done
