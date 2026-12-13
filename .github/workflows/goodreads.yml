@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "17 10 * * *"   # every day, ~5am New York
   workflow_dispatch: {}      # or run it by hand from the Actions tab
+  push:                      # and whenever the sync itself changes
+    paths: [".github/workflows/goodreads.yml", "scripts/goodreads.py"]
 permissions:
   contents: write
 jobs:
