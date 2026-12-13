@@ -111,8 +111,8 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 /* ---------- YOUR MAP ----------
    {id, label, kind, note, facets:[shared traits], links?:[ids it connects to directly], story?:[paragraphs, [[id]] links to another thing], art?, url?} */
 const things=[
-  {id:'washu',label:'WashU',kind:'University · St. Louis',note:'Washington University in St. Louis.',facets:['education','places','st. louis'],links:['bridge'],art:'washu',
-   story:['I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].']},
+  {id:'washu',label:'WashU',kind:'University · St. Louis',note:'Washington University in St. Louis.',facets:['education','places','st. louis'],links:['bridge','arielle'],art:'washu',
+   story:['I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].','It’s also where I met [[arielle]].']},
   {id:'bridge',label:'Bridge',kind:'Company',note:'Stablecoin infrastructure company, part of Stripe.',facets:['stablecoins','fintech','companies','payments'],url:'https://bridge.xyz'},
   {id:'stripe',label:'Stripe',kind:'Company',note:'Payments and financial infrastructure company.',facets:['payments','fintech','companies','career'],url:'https://stripe.com'},
   {id:'eight-sleep',label:'Eight Sleep',kind:'Product',note:'Temperature-controlled smart mattress cover that tracks sleep.',facets:['sleep','recovery','health tech']},
@@ -126,7 +126,8 @@ const things=[
   {id:'brooklyn',label:'Brooklyn',kind:'Place',note:'New York City borough.',facets:['new york','places','home']},
   {id:'yankees',label:'New York Yankees',kind:'Team',note:'Baseball team from the Bronx.',facets:['new york','sport','fandom','baseball']},
   {id:'jets',label:'New York Jets',kind:'Team',note:'NFL football team.',facets:['new york','sport','fandom','football']},
-  {id:'arielle',label:'Arielle',kind:'Person',note:'My beautiful girlfriend of two and a half years.',facets:['people','love'],photo:'img/arielle.jpg'},
+  {id:'arielle',label:'Arielle',kind:'Person',note:'My beautiful girlfriend of two and a half years.',facets:['people','love'],links:['washu'],photo:'img/arielle.jpg',
+   story:['My beautiful girlfriend of two and a half years. We met at [[washu]].']},
   {id:'birthright-excel',label:'Birthright Excel',kind:'Fellowship',note:'Fellowship for young professionals with summer internships in Israel.',facets:['fellowship','career','community','leadership']}
 ];
 /* -------------------------------- */
