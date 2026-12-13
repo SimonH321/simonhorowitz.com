@@ -1,7 +1,7 @@
 name: Sync books from Goodreads
 on:
   schedule:
-    - cron: "17 10 * * *"   # every day, ~5am New York
+    - cron: "17 10 * * *"   # every day, about 5am New York time
   workflow_dispatch: {}      # or run it by hand from the Actions tab
   push:                      # and whenever the sync itself changes
     paths: [".github/workflows/goodreads.yml", "scripts/goodreads.py", "goodreads_library_export.csv"]
