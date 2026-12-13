@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch shelf
         env:
-          GOODREADS_USER_ID: ${{ vars.GOODREADS_USER_ID }}
+          GOODREADS_USER_ID: "136051332"
         run: python3 scripts/goodreads.py
       - name: Commit if changed
         run: |
