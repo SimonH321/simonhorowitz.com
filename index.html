@@ -84,10 +84,14 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .spark{fill:#fff;transition:opacity .3s}
 .n .orbit{fill:none;stroke:#fff;stroke-opacity:.45;stroke-dasharray:2 3}
 .n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
-.n.kid text{font-size:13px;fill:#ddd3e6}
+.n.kid text{font-size:12px;fill:#ddd3e6;opacity:0;transition:opacity .3s}
+.n.kid.lbl text,#map.deep .n.kid text{opacity:1}
+.n.kid .halo{opacity:.1}
+.n.kid.lbl .halo{opacity:.2}
 .n.new{animation:pop .6s ease-out}
 @keyframes pop{from{opacity:0}to{opacity:1}}
-.hull.coll path{fill-opacity:.06;stroke-dasharray:3 4}
+.hull.coll path{fill-opacity:.035;stroke-opacity:.18;stroke-dasharray:2 4}
+.hull.coll.open path{fill-opacity:.06;stroke-opacity:.35;stroke-dasharray:3 4}
 .ek{stroke-dasharray:1 3}
 .crumb{background:none;border:0;color:var(--mute);font:14px Roboto,system-ui,sans-serif;padding:0;margin:0 0 10px;cursor:pointer}
 .crumb:hover{color:var(--ink)}
@@ -136,9 +140,19 @@ const things=[
   {id:'nyt-games',label:'NYT Games',kind:'Game',note:'New York Times puzzle games such as Wordle, Connections and the Crossword.',facets:['games','puzzles','new york'],url:'https://www.nytimes.com/crosswords'},
   {id:'books',label:'Books',kind:'Collection',note:'Books I’ve read, with short reviews.',facets:['reading','ideas'],childKind:'Book',children:[]},
   {id:'works-in-progress',label:'Works in Progress',kind:'Magazine',note:'Magazine of essays on new and underrated ideas for progress.',facets:['reading','ideas','progress']},
-  {id:'brooklyn',label:'Brooklyn',kind:'Place',note:'New York City borough.',facets:['new york','places','home']},
-  {id:'yankees',label:'New York Yankees',kind:'Team',note:'Baseball team from the Bronx.',facets:['new york','sport','fandom','baseball']},
-  {id:'jets',label:'New York Jets',kind:'Team',note:'NFL football team.',facets:['new york','sport','fandom','football']},
+  {id:'places',label:'Places',kind:'Collection',note:'Places that matter to me.',facets:['places'],childKind:'Place',children:[
+    {id:'brooklyn',label:'Brooklyn',note:'New York City borough.',facets:['new york','home']},
+    {id:'san-francisco',label:'San Francisco',note:'City on the San Francisco Bay in Northern California.',facets:['california','tech']}]},
+  {id:'teams',label:'Sports teams',kind:'Collection',note:'Teams I root for.',facets:['sport','fandom','new york'],childKind:'Team',children:[
+    {id:'yankees',label:'New York Yankees',note:'Baseball team from the Bronx.',facets:['new york','baseball']},
+    {id:'jets',label:'New York Jets',note:'NFL football team.',facets:['new york','football']}]},
+  {id:'podcasts',label:'Podcasts',kind:'Collection',note:'Podcasts I listen to.',facets:['listening','ideas'],childKind:'Podcast',children:[
+    {id:'ben-and-emil',label:'The Ben and Emil Show',by:'Ben and Emil'},
+    {id:'all-in',label:'All-In',by:'Chamath Palihapitiya, Jason Calacanis, David Sacks and David Friedberg',note:'Weekly show on tech, markets and politics.',facets:['tech','markets','business']},
+    {id:'plain-english',label:'Plain English',by:'Derek Thompson · The Ringer',note:'Derek Thompson explains the big ideas behind the news.',facets:['ideas','economics','news']},
+    {id:'david-senra',label:'David Senra',by:'David Senra',note:'Conversations and deep dives on great founders and their biographies.',facets:['founders','biography','business']},
+    {id:'tbpn',label:'TBPN',by:'John Coogan and Jordi Hays',note:'Daily live show on tech and business.',facets:['tech','startups','news']},
+    {id:'psychology-of-money-podcast',label:'The Psychology of Money',by:'Morgan Housel',note:'Morgan Housel on money, behavior and investing.',facets:['money','investing'],links:['b-the-psychology-of-money']}]},
   {id:'arielle',label:'Arielle',kind:'Person',note:'My beautiful girlfriend of two and a half years.',facets:['people','love'],links:['washu'],photo:'img/arielle.jpg',
    story:['My beautiful girlfriend of two and a half years. We met at [[washu]].']},
   {id:'birthright-excel',label:'Birthright Excel',kind:'Fellowship',note:'Fellowship for young professionals with summer internships in Israel.',facets:['fellowship','career','community','leadership']}
@@ -196,99 +210,103 @@ const PAL=['#ff8fa3','#b9a4ff','#7fe3c8','#8cc8ff','#ffb38a','#f5d06f'];
 const WHITE='#e9e2ef';
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const colorOf=label=>PAL[hash(label)%PAL.length];
-// level 0 = things on the main map; level 1 = things inside a collection (e.g. each book inside Books)
+// level 0 = things on the main map; level 1 = things inside a collection (each book sits in a small cloud beneath Books)
 const nodes=[];
 things.forEach((t,i)=>{
   const p={...t,lvl:0,seed:i*2.399,c:WHITE,kids:[]};nodes.push(p);
-  (t.children||[]).forEach((c,j)=>{const k={...c,id:c.id||t.id+'-'+j,lvl:1,par:p,kind:c.kind||t.childKind||'',facets:c.facets||[],seed:(i*31+j)*1.7,c:WHITE};p.kids.push(k);nodes.push(k)});
+  (t.children||[]).forEach((c,j)=>{const k={...c,id:c.id||t.id+'-'+j,lvl:1,idx:j,par:p,kind:c.kind||t.childKind||'',facets:c.facets||[],seed:(i*31+j)*1.7,c:WHITE};p.kids.push(k);nodes.push(k)});
 });
-const tops=nodes.filter(n=>!n.lvl);
+const tops=nodes.filter(n=>!n.lvl),kidsAll=nodes.filter(n=>n.lvl);
 const byId=new Map(nodes.map(n=>[n.id,n]));
 const shared=(a,b)=>a.facets.filter(f=>b.facets.includes(f));
 const direct=(a,b)=>(a.links||[]).includes(b.id)||(b.links||[]).includes(a.id);
 const mk=(a,b,o)=>({key:a.id+'|'+b.id,source:a,target:b,s:[],d:false,k:false,w:1,off:Math.random(),...o});
+const hasKids=n=>!!(n.kids&&n.kids.length);
 
-// links on the main map: direct story links, plus each thing's 3 strongest shared-trait neighbours
+// main-map links: direct story links, plus each thing's 3 strongest shared-trait neighbours
 const pairs=[];
 for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],s=shared(a,b),d=direct(a,b);if(s.length||d)pairs.push({a,b,s,d})}
 const kept=new Set(pairs.filter(p=>p.d));
 tops.forEach(n=>pairs.filter(p=>!p.d&&(p.a===n||p.b===n)).sort((x,y)=>y.s.length-x.s.length).slice(0,3).forEach(p=>kept.add(p)));
-const allLinks=[...kept].map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:p.d?3:p.s.length}));
-// links inside a collection: each item to its collection, items to their 2 closest siblings, and any direct links
+const topLinks=[...kept].map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:p.d?3:p.s.length}));
+// links inside collections, drawn only while that collection is open
+const homeLinks=[],sibLinks=[],kidDirect=[];
 tops.forEach(p=>{
-  p.kids.forEach(k=>allLinks.push(mk(p,k,{k:true,w:2})));
+  p.kids.forEach(k=>homeLinks.push(mk(p,k,{k:true,w:2})));
   const ps=[];for(let i=0;i<p.kids.length;i++)for(let j=i+1;j<p.kids.length;j++){const s=shared(p.kids[i],p.kids[j]);if(s.length)ps.push({a:p.kids[i],b:p.kids[j],s})}
   const ks=new Set();p.kids.forEach(n=>ps.filter(x=>x.a===n||x.b===n).sort((x,y)=>y.s.length-x.s.length).slice(0,2).forEach(x=>ks.add(x)));
-  ks.forEach(x=>allLinks.push(mk(x.a,x.b,{s:x.s,w:x.s.length})));
+  ks.forEach(x=>sibLinks.push(mk(x.a,x.b,{s:x.s,w:x.s.length})));
 });
-nodes.filter(n=>n.lvl&&n.links).forEach(n=>n.links.forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)allLinks.push(mk(n,o,{d:true,w:3}))}));
-const deg=new Map(tops.map(n=>[n.id,0]));allLinks.forEach(l=>{if(!l.source.lvl&&!l.target.lvl){deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)}});
-const R=n=>n.lvl?4:5+Math.min(deg.get(n.id),5)*1.1;
+kidsAll.forEach(n=>(n.links||[]).forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)kidDirect.push(mk(n,o,{d:true,w:3}))}));
+const deg=new Map(tops.map(n=>[n.id,0]));topLinks.forEach(l=>{deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)});
+const R=n=>n.lvl?3.2:5+Math.min(deg.get(n.id),5)*1.1+(hasKids(n)?1.5:0);
 const edgeOp=l=>.07+l.w*.06;
-const hasKids=n=>!!(n.kids&&n.kids.length);
+
+const openSet=new Set();
+let matched=null,sel=null,focusN=null,hover=null,dragging=false;
+const isOpen=k=>openSet.has(k.par);
+const big=k=>isOpen(k)||!!(matched&&matched.has(k.id));
+const activeLinks=()=>[...topLinks,...homeLinks.filter(l=>openSet.has(l.source)),...sibLinks.filter(l=>openSet.has(l.source.par)),...kidDirect.filter(l=>openSet.has(l.source.par)||(l.target.lvl&&openSet.has(l.target.par)))];
+let act=[];
 
 const svg=d3.select('#map');
 const bg=svg.append('rect').attr('x',-6000).attr('y',-6000).attr('width',12000).attr('height',12000).attr('fill','url(#dots)');
 const g=svg.append('g');
 const hullG=g.append('g'),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
-let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle'),N=nodeG.selectAll('g.n');
-let vis=[],visLinks=[];const shown=new Set(); // which level-1 items are on screen
+let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle');
+const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label);
+N.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?6:12));
+N.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+7);
+N.append('circle').attr('class','ring').attr('r',d=>R(d)+5);
+N.append('circle').attr('class','core').attr('r',R);
+{const t=N.append('text').attr('x',d=>R(d)+(hasKids(d)?12:d.lvl?6:9)).attr('y',d=>d.lvl?3.5:5);
+ t.append('tspan').text(d=>d.label);t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);}
 
 const size=()=>svg.attr('viewBox',[-innerWidth/2,-innerHeight/2,innerWidth,innerHeight]);
 size();
 
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let matched=null,sel=null,focusN=null,dragging=false;const t0=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const t0=performance.now();
 function ambient(alpha){
-  if(!still){const t=(performance.now()-t0)/1000;for(const n of vis){n.vx+=Math.cos(t*.3+n.seed)*.02;n.vy+=Math.sin(t*.26+n.seed*1.3)*.02}}
-  if(matched)for(const n of vis)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
+  if(!still){const t=(performance.now()-t0)/1000;for(const n of nodes){const a=n.lvl?.008:.02;n.vx+=Math.cos(t*.3+n.seed)*a;n.vy+=Math.sin(t*.26+n.seed*1.3)*a}}
+  if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
-const sim=d3.forceSimulation()
-  .force('link',d3.forceLink().id(d=>d.id).distance(d=>d.k?70+Math.sqrt(d.source.kids.length)*14:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.7:d.source.lvl&&d.target.lvl?.15:.08+d.w*.1))
-  .force('charge',d3.forceManyBody().strength(d=>d.lvl?-230:-340))
-  .force('x',d3.forceX(0).strength(.035)).force('y',d3.forceY(0).strength(.05))
-  .force('collide',d3.forceCollide(d=>d.lvl?R(d)+14+Math.min(d.label.length,26)*2.1:R(d)+22+d.label.length*2.6).strength(.9))
-  .force('ambient',ambient)
+const SP=38;
+function nest(){ // closed collections keep their items in a small cloud just beneath them
+  for(const k of kidsAll){
+    if(matched&&matched.has(k.id))continue;
+    const p=k.par;let tx,ty,s;
+    if(isOpen(k)){const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);tx=p.x+Math.cos(a)*r*1.7;ty=p.y+Math.sin(a)*r;s=.09} // open: a sunflower spiral around the collection, first items closest
+    else{const cr=Math.sqrt(p.kids.length)*6.2;tx=p.x;ty=p.y+R(p)+16+cr;s=.05}
+    k.vx+=(tx-k.x)*s;k.vy+=(ty-k.y)*s;
+  }
+  for(const p of openSet){ // an open collection clears space around itself
+    const rc=90+SP*Math.sqrt(p.kids.length+1.2)*1.5;
+    for(const t of tops){if(t===p)continue;const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;if(d<rc){const f=(rc-d)/d*.08;t.vx+=dx*f;t.vy+=dy*f}}
+  }
+}
+const only=(f,keep)=>{const w=a=>f(a);w.initialize=(ns,...r)=>f.initialize(ns.filter(keep),...r);return w};
+const chargeTop=d3.forceManyBody().strength(-340);
+const chargeKid=d3.forceManyBody().strength(k=>isOpen(k)?-12:big(k)?-60:-2).distanceMax(320);
+const linkF=d3.forceLink().id(d=>d.id).distance(d=>d.k?70+Math.sqrt(d.source.kids.length)*14:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.5:d.source.lvl&&d.target.lvl?.12:.08+d.w*.1);
+const collide=d3.forceCollide(d=>d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+2.4):R(d)+22+d.label.length*2.6).strength(.9);
+const sim=d3.forceSimulation(nodes)
+  .force('link',linkF)
+  .force('chargeTop',only(chargeTop,n=>!n.lvl)).force('chargeKid',only(chargeKid,n=>n.lvl))
+  .force('x',only(d3.forceX(0).strength(.035),n=>!n.lvl)).force('y',only(d3.forceY(0).strength(.05),n=>!n.lvl))
+  .force('collide',collide).force('nest',nest).force('ambient',ambient)
   .stop();
-
-const drag=d3.drag()
-  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
-  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
-  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.012);if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
-function bind(x){
-  x.on('pointerenter',(e,d)=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(d)})
-   .on('pointerleave',e=>{if(e.pointerType==='mouse'&&!dragging&&!matched)spotlight(sel)})
-   .on('click',(e,d)=>{e.stopPropagation();open(d)})
-   .on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(d)}})
-   .call(drag);
+function refreshForces(heat=true){
+  act=activeLinks();linkF.links(act.filter(l=>!l.k&&!l.source.lvl&&!l.target.lvl&&!openSet.has(l.source)&&!openSet.has(l.target))); // an open collection lets go of its neighbours so they can make roomchargeKid.strength(chargeKid.strength());collide.radius(collide.radius());
+  E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.8:.6+d.w*.5).attr('stroke-dasharray',d=>d.d?'4 4':null));
+  S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6));
+  labels();
+  if(heat)sim.alpha(Math.max(sim.alpha(),.5)).restart();
 }
-function rebuild(heat=true){
-  const before=new Set(vis);
-  vis=[...tops,...nodes.filter(n=>n.lvl&&shown.has(n))];
-  const vs=new Set(vis);
-  visLinks=allLinks.filter(l=>vs.has(l.source)&&vs.has(l.target));
-  vis.forEach(n=>{if(n.lvl&&!before.has(n)){const a=n.seed*7%(Math.PI*2);n.x=n.par.x+Math.cos(a)*24;n.y=n.par.y+Math.sin(a)*24;n.vx=n.vy=0}});
-  sim.nodes(vis);sim.force('link').links(visLinks);
-  E=edgeG.selectAll('path').data(visLinks,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.8:.6+d.w*.5).attr('stroke-dasharray',d=>d.d?'4 4':null));
-  S=sparkG.selectAll('circle').data(visLinks.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6));
-  N=nodeG.selectAll('g.n').data(vis,d=>d.id).join(en=>{
-    const x=en.append('g').attr('class',d=>'n'+(d.lvl?' kid new':'')).attr('tabindex',0).attr('role','button').attr('aria-label',d=>d.label);
-    x.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?8:12));
-    x.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+7);
-    x.append('circle').attr('class','ring').attr('r',d=>R(d)+6);
-    x.append('circle').attr('class','core').attr('r',R);
-    const t=x.append('text').attr('x',d=>R(d)+(hasKids(d)?12:9)).attr('y',d=>d.lvl?4:5);
-    t.append('tspan').text(d=>d.label);
-    t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);
-    bind(x);setTimeout(()=>x.classed('new',false),600);
-    return x;
-  });
-  colorNodes();
-  if(heat)sim.alpha(Math.max(sim.alpha(),.45)).restart();
-}
+const labels=()=>N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover));
 
 // dynamic clusters on the main map: close together AND sharing a trait; named by their most common trait
 const D=120;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function clusters(){
   const parent=new Map(tops.map(n=>[n,n]));const find=n=>parent.get(n)===n?n:find(parent.get(n));
   for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j];if(Math.hypot(a.x-b.x,a.y-b.y)<D&&shared(a,b).length)parent.set(find(a),find(b))}
@@ -301,23 +319,26 @@ function clusters(){
   });
 }
 const line=d3.line().curve(d3.curveCatmullRomClosed.alpha(.6));
-const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let cs=[];
 function colorNodes(){
-  nodes.forEach(n=>{if(!n.lvl)n.c=WHITE});cs.forEach(c=>c.m.forEach(n=>n.c=c.c));
-  nodes.forEach(n=>{if(n.lvl)n.c=n.par.c});
+  tops.forEach(n=>n.c=WHITE);cs.forEach(c=>c.m.forEach(n=>n.c=c.c));kidsAll.forEach(n=>n.c=n.par.c);
   N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>d.c);
 }
 function drawHulls(){
   cs=clusters();colorNodes();
-  const open_=tops.filter(p=>p.kids.some(k=>shown.has(k))).map(p=>({m:[p,...p.kids.filter(k=>shown.has(k))],label:p.label,c:p.c,key:'p:'+p.id,pad:22,coll:true}));
-  hullG.selectAll('g').data([...cs,...open_],d=>d.key).join(en=>{const x=en.append('g').attr('class',d=>'hull'+(d.coll?' coll':''));x.append('path');x.append('text');return x}).each(function(c){
-    const pts=[];c.m.forEach(n=>{const r=R(n)+c.pad;for(let k=0;k<10;k++){const a=k/10*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
+  const colls=tops.filter(hasKids).map(p=>({m:[p,...p.kids],label:'',c:p.c,key:'p:'+p.id,pad:openSet.has(p)?22:10,coll:true,open:openSet.has(p),p}));
+  hullG.selectAll('g').data([...cs,...colls],d=>d.key).join(en=>{const x=en.append('g');x.append('path');x.append('text');return x})
+   .attr('class',d=>'hull'+(d.coll?' coll':'')+(d.open?' open':''))
+   .each(function(c){
+    const pts=[];c.m.forEach(n=>{const r=R(n)+c.pad;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
     const hull=d3.polygonHull(pts),s=d3.select(this);
     s.select('path').attr('d',line(hull)).attr('fill',c.c).attr('stroke',c.c);
-    s.select('text').text(c.coll?'':c.label).attr('x',d3.mean(c.m,n=>n.x)).attr('y',d3.min(hull,p=>p[1])-8).attr('text-anchor','middle').attr('fill',c.c);
+    s.select('text').text(c.label).attr('x',d3.mean(c.m,n=>n.x)).attr('y',d3.min(hull,p=>p[1])-8).attr('text-anchor','middle').attr('fill',c.c);
   });
+  applyHullDim();
 }
+let hullDim=()=>false;
+const applyHullDim=()=>hullG.selectAll('g').classed('dim',hullDim);
 const curve=d=>{const s=d.source,t=d.target,mx=(s.x+t.x)/2,my=(s.y+t.y)/2,dx=t.x-s.x,dy=t.y-s.y;return [mx-dy*.12,my+dx*.12]};
 let frame=0;
 function render(){
@@ -327,24 +348,26 @@ function render(){
   if(++frame%3===0)drawHulls();
   if(focusN)drawEdgeLabels(focusN);
 }
-rebuild(false);
-for(let i=0;i<400;i++)sim.tick(); // start settled, no explosion on load
+refreshForces(false);
+for(let i=0;i<450;i++)sim.tick(); // start settled, no explosion on load
 drawHulls();render();
 sim.on('tick',render).alphaTarget(still?0:.012).restart();
 
 /* ---------- camera ---------- */
 let tf=d3.zoomIdentity,touched=false;
-const zoom=d3.zoom().scaleExtent([.3,4]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);bg.attr('transform',`translate(${tf.x*.4},${tf.y*.4})`);if(e.sourceEvent)touched=true});
+const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);bg.attr('transform',`translate(${tf.x*.4},${tf.y*.4})`);svg.classed('deep',tf.k>=1.9);if(e.sourceEvent)touched=true});
 svg.call(zoom).on('dblclick.zoom',null);
 const narrow=()=>innerWidth<=700;
-function fit(ms,list=tops){
+function fit(ms,list=nodes){
   const xs=list.map(n=>n.x),ys=list.map(n=>n.y),w=d3.max(xs)-d3.min(xs)+280,h=d3.max(ys)-d3.min(ys)+200;
   const top=narrow()?150:90,k=Math.min(1.3,Math.max(.4,Math.min(innerWidth/w,(innerHeight-top-30)/h)));
-  const t=d3.zoomIdentity.translate(-d3.mean(xs)*k,-d3.mean(ys)*k+top/2).scale(k);
+  const cx=(d3.min(xs)+d3.max(xs))/2,cy=(d3.min(ys)+d3.max(ys))/2;
+  const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2).scale(k);
   ms?svg.transition().duration(ms).call(zoom.transform,t):svg.call(zoom.transform,t);
 }
 fit(0);requestAnimationFrame(()=>svg.classed('ready',true));
-function frameNode(n){ // bring a node (and its collection, if open) into the open part of the screen beside the panel
+setTimeout(()=>{if(!touched&&!sel&&!matched)fit(900)},1300); // settle, then frame everything
+function frameNode(n){ // bring a node (and its open collection) into the open part of the screen beside the panel
   const grp=hasKids(n)?[n,...n.kids]:[n],cx=d3.mean(grp,d=>d.x),cy=d3.mean(grp,d=>d.y);
   const span=hasKids(n)?Math.max(d3.max(grp,d=>d.x)-d3.min(grp,d=>d.x),d3.max(grp,d=>d.y)-d3.min(grp,d=>d.y))+260:0;
   const room=narrow()?innerWidth:innerWidth-460;
@@ -355,7 +378,7 @@ function frameNode(n){ // bring a node (and its collection, if open) into the op
 let rt;addEventListener('resize',()=>{size();clearTimeout(rt);rt=setTimeout(()=>{if(sel)frameNode(sel);else if(!touched)fit(500)},200)});
 
 /* ---------- interaction ---------- */
-const nb=n=>visLinks.filter(l=>l.source===n||l.target===n);
+const nb=n=>act.filter(l=>l.source===n||l.target===n);
 const other=(l,n)=>l.source===n?l.target:l.source;
 function drawEdgeLabels(n){
   elG.selectAll('text').data(nb(n).filter(l=>!l.k)).join('text').attr('class','el').text(d=>d.d?'story':d.s.join(' · '))
@@ -363,19 +386,25 @@ function drawEdgeLabels(n){
 }
 function spotlight(n){ // n = node to focus, or null to restore
   focusN=n;
-  if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false);S.classed('dim',false);hullG.classed('dim',false);return}
-  const ls=nb(n),near=new Set([n,...ls.map(l=>other(l,n))]);
-  if(n.lvl)n.par.kids.forEach(k=>{if(shown.has(k))near.add(k)}); // inside a collection, keep the whole collection lit
-  const lit=l=>near.has(l.source)&&near.has(l.target);
+  if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false);S.classed('dim',false);hullDim=()=>false;applyHullDim();return}
+  const near=new Set([n,...nb(n).map(l=>other(l,n))]);
+  if(hasKids(n))n.kids.forEach(k=>near.add(k));
+  if(n.lvl){near.add(n.par);if(isOpen(n))n.par.kids.forEach(k=>near.add(k))}
+  const lit=l=>near.has(l.source)&&near.has(l.target),home=n.lvl?n.par:n;
   N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l));S.classed('dim',l=>!lit(l));
-  hullG.selectAll('g').classed('dim',d=>!(d.coll&&d.m.includes(n.lvl?n.par:n)));drawEdgeLabels(n);
+  hullDim=d=>!(d.coll&&d.p===home);applyHullDim();drawEdgeLabels(n);
 }
-const collOf=n=>n?(n.lvl?n.par:hasKids(n)?n:null):null;
-const hitKids=()=>matched?nodes.filter(k=>k.lvl&&matched.has(k.id)):[];
-function refresh(){ // decide which inner items are on screen: the open collection, plus any search hits
-  const c=collOf(sel);shown.clear();[...(c?c.kids:[]),...hitKids()].forEach(k=>shown.add(k));rebuild();
-}
+const drag=d3.drag()
+  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
+  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
+  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.012);if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
+N.on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse'||dragging)return;hover=d;labels();if(!matched)spotlight(d)})
+ .on('pointerleave',e=>{if(e.pointerType!=='mouse'||dragging)return;hover=null;labels();if(!matched)spotlight(sel)})
+ .on('click',(e,d)=>{e.stopPropagation();open(d)})
+ .on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(d)}})
+ .call(drag);
 
+const collOf=n=>n?(n.lvl?n.par:hasKids(n)?n:null):null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dot=n=>`<i style="background:${n.c}"></i>`;
 const pill=n=>`<button type="button" class="go" data-id="${esc(n.id)}">${dot(n)}${esc(n.label)}</button>`;
@@ -384,7 +413,7 @@ const firstLine=s=>{s=String(s||'');const m=s.match(/^.*?[.!?](\s|$)/);return (m
 const panel=document.getElementById('panel'),hint=document.getElementById('hint'),res=document.getElementById('res');
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
-  const rel=nb(n).map(l=>other(l,n)).filter(r=>!(n.kids||[]).includes(r)&&r!==n.par);
+  const rel=[...new Set([...topLinks,...sibLinks,...kidDirect].filter(l=>l.source===n||l.target===n).map(l=>other(l,n)))];
   const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
    +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
@@ -400,12 +429,13 @@ function card(n){
 }
 function open(n){
   if(sel&&sel!==n){sel.fx=null;sel.fy=null}
-  sel=n;refresh();N.classed('sel',d=>d===n);
+  sel=n;openSet.clear();const c=collOf(n);if(c)openSet.add(c);
+  refreshForces();N.classed('sel',d=>d===n);
   if(!n){panel.classList.remove('open');matched?paintHits():spotlight(null);hint.style.opacity=1;return}
   n.fx=n.x;n.fy=n.y; // hold it still while it's open
   panel.innerHTML=card(n);panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;
   matched?paintHits():spotlight(n);
-  setTimeout(()=>{frameNode(n);if(!matched)spotlight(n)},hasKids(n)?450:0); // let a collection unfold before framing it
+  setTimeout(()=>{frameNode(n);if(!matched)spotlight(n)},hasKids(n)?500:0); // let a collection unfold before framing it
 }
 svg.on('click',()=>{if(sel)open(null)});
 panel.addEventListener('click',e=>{
@@ -420,19 +450,19 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(sel)open(sel.lvl?sel.par:
 const q=document.getElementById('q'),go=document.getElementById('go');
 function paintHits(){
   focusN=null;elG.selectAll('text').remove();
-  const lit=new Set(matched);nodes.forEach(n=>{if(n.lvl&&matched.has(n.id))lit.add(n.par.id)}); // a hit inside a collection keeps its collection lit
+  const lit=new Set(matched);kidsAll.forEach(n=>{if(matched.has(n.id))lit.add(n.par.id)}); // a hit inside a collection keeps its collection lit
   const on=l=>lit.has(l.source.id)&&lit.has(l.target.id);
   N.classed('hit',d=>matched.has(d.id)).classed('dim',d=>!lit.has(d.id)).classed('on',false).classed('sel',d=>d===sel);
-  E.classed('dim',l=>!on(l));S.classed('dim',l=>!on(l));hullG.selectAll('g').classed('dim',d=>!d.coll);
-}
-function highlight(ids){
-  matched=ids?new Set(ids.filter(id=>byId.has(id))):null;
-  refresh();
-  if(!matched){N.classed('hit',false);spotlight(sel);sim.alpha(.3);return}
-  paintHits();sim.alpha(.6).restart();
-  clearTimeout(ht);if(matched.size)ht=setTimeout(()=>{if(matched&&!sel)fit(700,vis.filter(n=>matched.has(n.id)))},700); // bring the results into view
+  E.classed('dim',l=>!on(l));S.classed('dim',l=>!on(l));hullDim=d=>!(d.coll&&lit.has(d.p.id));applyHullDim();
 }
 let ht;
+function highlight(ids){
+  matched=ids?new Set(ids.filter(id=>byId.has(id))):null;
+  refreshForces();
+  if(!matched){N.classed('hit',false);spotlight(sel);return}
+  paintHits();
+  clearTimeout(ht);if(matched.size)ht=setTimeout(()=>{if(matched&&!sel)fit(700,nodes.filter(n=>matched.has(n.id)))},900); // bring the results into view
+}
 function clearSearch(){ctl?.abort();q.value='';res.hidden=true;go.disabled=false;highlight(null)}
 function show(status,tie,rows){
   res.hidden=false;
@@ -450,7 +480,7 @@ q.addEventListener('input',()=>{
   const r=literal(q.value);highlight(r.map(x=>x.id));
   show(r.length?r.length+' by name · press Search to look by meaning':'Press Search to look by meaning','',r);
 });
-const catalog=()=>nodes.map(n=>({id:n.id,name:n.label,type:n.kind||null,in:n.lvl?n.par.label:null,by:n.by||null,note:n.note||null,review:n.review||null,traits:n.facets,story:n.story?n.story.join(' ').replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.get(id)?.label||id):null}));
+const catalog=()=>nodes.map(n=>({id:n.id,name:n.label,type:n.kind||null,in:n.lvl?n.par.label:null,by:n.by||null,status:n.status||null,note:n.note||null,review:n.review||null,traits:n.facets,story:n.story?n.story.join(' ').replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.get(id)?.label||id):null}));
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const query=q.value.trim();if(!query)return;
