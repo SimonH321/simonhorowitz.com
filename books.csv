@@ -1,59 +1,63 @@
-title,author,rating,review,tags,link
-American Prometheus,Kai Bird,5,,biography; science,https://www.goodreads.com/book/show/80571
-Becoming Trader Joe,Joe Coulombe,5,,business; memoir,https://www.goodreads.com/book/show/55918690
-Boys & Sex,Peggy Orenstein,5,,society,https://www.goodreads.com/book/show/45730106
-Chaos Monkeys,Antonio García Martínez,5,,tech; startups,https://www.goodreads.com/book/show/28259132
-Death on the Nile,Agatha Christie,5,,fiction; mystery,https://www.goodreads.com/book/show/131359
-Den of Thieves,James B. Stewart,5,,finance history,https://www.goodreads.com/book/show/1972
-Freakonomics,Steven D. Levitt,5,,economics,https://www.goodreads.com/book/show/1202
-Girls & Sex,Peggy Orenstein,5,,society,https://www.goodreads.com/book/show/25816707
-Looking for Alaska,John Green,5,,fiction,https://www.goodreads.com/book/show/99561
-Moneyball,Michael Lewis,5,,sports; business,https://www.goodreads.com/book/show/1301
-Poor Charlie's Almanack,Charles T. Munger,5,,investing,https://www.goodreads.com/book/show/944652
-Ready Player One,Ernest Cline,5,,fiction; sci-fi,https://www.goodreads.com/book/show/9969571
-Steve Jobs,Walter Isaacson,5,,biography; tech,https://www.goodreads.com/book/show/11084145
-The Ballad of Songbirds and Snakes,Suzanne Collins,5,,fiction,https://www.goodreads.com/book/show/51901147
-The Final Gambit,Jennifer Lynn Barnes,5,,fiction; mystery,https://www.goodreads.com/book/show/58658940
-The Goal,Eliyahu M. Goldratt,5,,business,https://www.goodreads.com/book/show/113934
-The Hawthorne Legacy,Jennifer Lynn Barnes,5,,fiction; mystery,https://www.goodreads.com/book/show/50531218
-The Inheritance Games,Jennifer Lynn Barnes,5,,fiction; mystery,https://www.goodreads.com/book/show/52439531
-The Predators' Ball,Connie Bruck,5,,finance history,https://www.goodreads.com/book/show/100788
-The Psychology of Money,Morgan Housel,5,,money; investing,https://www.goodreads.com/book/show/41881472
-The Snowball,Alice Schroeder,5,,investing; biography,https://www.goodreads.com/book/show/2054761
-The Testament,John Grisham,5,,fiction; legal thriller,https://www.goodreads.com/book/show/5348
-The Third Door,Alex Banayan,5,,careers,https://www.goodreads.com/book/show/36739769
-When We Cease to Understand the World,Benjamín Labatut,5,,fiction; science,https://www.goodreads.com/book/show/53972214
-Barbarians at the Gate,Bryan Burrough,4,,finance history,https://www.goodreads.com/book/show/781182
-Bitcoin Billionaires,Ben Mezrich,4,,crypto; true story,https://www.goodreads.com/book/show/41433284
-Die with Zero,Bill Perkins,4,,money,https://www.goodreads.com/book/show/52950915
-Just Keep Buying,Nick Maggiulli,4,,money; investing,https://www.goodreads.com/book/show/59046778
-Rich Dad Poor Dad,Robert T. Kiyosaki,4,,money,https://www.goodreads.com/book/show/69571
-"Richer, Wiser, Happier",William Green,4,,investing,https://www.goodreads.com/book/show/54303127
-The Founders,Jimmy Soni,4,,payments; tech history; startups,https://www.goodreads.com/book/show/54304287
-The Gray Lady Winked,Ashley Rindsberg,4,,media,https://www.goodreads.com/book/show/57844169
-The Paper Palace,Miranda Cowley Heller,4,,fiction,https://www.goodreads.com/book/show/55994372
-The PayPal Wars,Eric M. Jackson,4,,payments; tech history,https://www.goodreads.com/book/show/4052
-The Philosopher in the Valley,Michael Steinberger,4,,tech; biography,https://www.goodreads.com/book/show/214666632
-The Ride of a Lifetime,Robert Iger,4,,business; memoir,https://www.goodreads.com/book/show/44525305
-Too Big to Fail,Andrew Ross Sorkin,4,,finance history,https://www.goodreads.com/book/show/6687247
-Zero to One,Peter Thiel,4,,startups,https://www.goodreads.com/book/show/18050143
-Excellent Sheep,William Deresiewicz,3,,education,https://www.goodreads.com/book/show/18775383
-Liar's Poker,Michael Lewis,3,,finance history,https://www.goodreads.com/book/show/7865083
-All In,Jennifer Lynn Barnes,,,fiction; mystery,https://www.goodreads.com/book/show/24849026
-Bad Blood,Jennifer Lynn Barnes,,,fiction; mystery,https://www.goodreads.com/book/show/27424547
-Busting Vega$,Ben Mezrich,,,true story,https://www.goodreads.com/book/show/9276
-Camino Island,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/34121119
-Camino Winds,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/49123131
-Gray Mountain,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/24728478
-Killer Instinct,Jennifer Lynn Barnes,,,fiction; mystery,https://www.goodreads.com/book/show/20409231
-Playing for Pizza,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/1205297
-Ready Player Two,Ernest Cline,,,fiction; sci-fi,https://www.goodreads.com/book/show/26082916
-Rogue Lawyer,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/25387351
-The Broker,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/1110
-The Judge's List,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/57865158
-The Naturals,Jennifer Lynn Barnes,,,fiction; mystery,https://www.goodreads.com/book/show/13597723
-The Pelican Brief,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/32499
-The Racketeer,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/13573236
-The Rooster Bar,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/34201164
-The Whistler,John Grisham,,,fiction; legal thriller,https://www.goodreads.com/book/show/29354916
-Twelve,Jennifer Lynn Barnes,,,fiction; mystery,https://www.goodreads.com/book/show/36160420
+title,author,status,rating,review,tags,link
+The Nomad Letters,Nick Sleep and Qais Zakaria,reading,,,investing; letters; stripe press,
+Sleeping Beauties,David Byrne,reading,,,ideas; science,
+Lonesome Dove,Larry McMurtry,reading,,,fiction; western,
+Dune,Frank Herbert,listening,,,fiction; sci-fi; audiobook,
+American Prometheus,Kai Bird,,5,,biography; science,https://www.goodreads.com/book/show/80571
+Becoming Trader Joe,Joe Coulombe,,5,,business; memoir,https://www.goodreads.com/book/show/55918690
+Boys & Sex,Peggy Orenstein,,5,,society,https://www.goodreads.com/book/show/45730106
+Chaos Monkeys,Antonio García Martínez,,5,,tech; startups,https://www.goodreads.com/book/show/28259132
+Death on the Nile,Agatha Christie,,5,,fiction; mystery,https://www.goodreads.com/book/show/131359
+Den of Thieves,James B. Stewart,,5,,finance history,https://www.goodreads.com/book/show/1972
+Freakonomics,Steven D. Levitt,,5,,economics,https://www.goodreads.com/book/show/1202
+Girls & Sex,Peggy Orenstein,,5,,society,https://www.goodreads.com/book/show/25816707
+Looking for Alaska,John Green,,5,,fiction,https://www.goodreads.com/book/show/99561
+Moneyball,Michael Lewis,,5,,sports; business,https://www.goodreads.com/book/show/1301
+Poor Charlie's Almanack,Charles T. Munger,,5,,investing,https://www.goodreads.com/book/show/944652
+Ready Player One,Ernest Cline,,5,,fiction; sci-fi,https://www.goodreads.com/book/show/9969571
+Steve Jobs,Walter Isaacson,,5,,biography; tech,https://www.goodreads.com/book/show/11084145
+The Ballad of Songbirds and Snakes,Suzanne Collins,,5,,fiction,https://www.goodreads.com/book/show/51901147
+The Final Gambit,Jennifer Lynn Barnes,,5,,fiction; mystery,https://www.goodreads.com/book/show/58658940
+The Goal,Eliyahu M. Goldratt,,5,,business,https://www.goodreads.com/book/show/113934
+The Hawthorne Legacy,Jennifer Lynn Barnes,,5,,fiction; mystery,https://www.goodreads.com/book/show/50531218
+The Inheritance Games,Jennifer Lynn Barnes,,5,,fiction; mystery,https://www.goodreads.com/book/show/52439531
+The Predators' Ball,Connie Bruck,,5,,finance history,https://www.goodreads.com/book/show/100788
+The Psychology of Money,Morgan Housel,,5,,money; investing,https://www.goodreads.com/book/show/41881472
+The Snowball,Alice Schroeder,,5,,investing; biography,https://www.goodreads.com/book/show/2054761
+The Testament,John Grisham,,5,,fiction; legal thriller,https://www.goodreads.com/book/show/5348
+The Third Door,Alex Banayan,,5,,careers,https://www.goodreads.com/book/show/36739769
+When We Cease to Understand the World,Benjamín Labatut,,5,,fiction; science,https://www.goodreads.com/book/show/53972214
+Barbarians at the Gate,Bryan Burrough,,4,,finance history,https://www.goodreads.com/book/show/781182
+Bitcoin Billionaires,Ben Mezrich,,4,,crypto; true story,https://www.goodreads.com/book/show/41433284
+Die with Zero,Bill Perkins,,4,,money,https://www.goodreads.com/book/show/52950915
+Just Keep Buying,Nick Maggiulli,,4,,money; investing,https://www.goodreads.com/book/show/59046778
+Rich Dad Poor Dad,Robert T. Kiyosaki,,4,,money,https://www.goodreads.com/book/show/69571
+"Richer, Wiser, Happier",William Green,,4,,investing,https://www.goodreads.com/book/show/54303127
+The Founders,Jimmy Soni,,4,,payments; tech history; startups,https://www.goodreads.com/book/show/54304287
+The Gray Lady Winked,Ashley Rindsberg,,4,,media,https://www.goodreads.com/book/show/57844169
+The Paper Palace,Miranda Cowley Heller,,4,,fiction,https://www.goodreads.com/book/show/55994372
+The PayPal Wars,Eric M. Jackson,,4,,payments; tech history,https://www.goodreads.com/book/show/4052
+The Philosopher in the Valley,Michael Steinberger,,4,,tech; biography,https://www.goodreads.com/book/show/214666632
+The Ride of a Lifetime,Robert Iger,,4,,business; memoir,https://www.goodreads.com/book/show/44525305
+Too Big to Fail,Andrew Ross Sorkin,,4,,finance history,https://www.goodreads.com/book/show/6687247
+Zero to One,Peter Thiel,,4,,startups,https://www.goodreads.com/book/show/18050143
+Excellent Sheep,William Deresiewicz,,3,,education,https://www.goodreads.com/book/show/18775383
+Liar's Poker,Michael Lewis,,3,,finance history,https://www.goodreads.com/book/show/7865083
+All In,Jennifer Lynn Barnes,,,,fiction; mystery,https://www.goodreads.com/book/show/24849026
+Bad Blood,Jennifer Lynn Barnes,,,,fiction; mystery,https://www.goodreads.com/book/show/27424547
+Busting Vega$,Ben Mezrich,,,,true story,https://www.goodreads.com/book/show/9276
+Camino Island,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/34121119
+Camino Winds,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/49123131
+Gray Mountain,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/24728478
+Killer Instinct,Jennifer Lynn Barnes,,,,fiction; mystery,https://www.goodreads.com/book/show/20409231
+Playing for Pizza,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/1205297
+Ready Player Two,Ernest Cline,,,,fiction; sci-fi,https://www.goodreads.com/book/show/26082916
+Rogue Lawyer,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/25387351
+The Broker,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/1110
+The Judge's List,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/57865158
+The Naturals,Jennifer Lynn Barnes,,,,fiction; mystery,https://www.goodreads.com/book/show/13597723
+The Pelican Brief,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/32499
+The Racketeer,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/13573236
+The Rooster Bar,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/34201164
+The Whistler,John Grisham,,,,fiction; legal thriller,https://www.goodreads.com/book/show/29354916
+Twelve,Jennifer Lynn Barnes,,,,fiction; mystery,https://www.goodreads.com/book/show/36160420

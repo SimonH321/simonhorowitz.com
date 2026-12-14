@@ -145,12 +145,12 @@ const things=[
 ];
 /* -------------------------------- */
 
-// Books live in books.csv beside this page: one book per line, columns title,author,rating,review,tags,link (tags separated by ;)
+// Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link (tags separated by ;, status like reading or listening)
 const parseCSV=t=>{const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===',' ){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out};
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 try{const r=await fetch('books.csv',{cache:'no-cache'});if(r.ok){const [head,...rows]=parseCSV(await r.text()),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
   if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='b-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
-    return {id,label:title,by:v('author'),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link')}}).filter(Boolean)}}catch(e){}
+    return {id,label:title,by:v('author'),status:v('status').toLowerCase(),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link')}}).filter(Boolean)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
@@ -385,7 +385,7 @@ const panel=document.getElementById('panel'),hint=document.getElementById('hint'
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
   const rel=nb(n).map(l=>other(l,n)).filter(r=>!(n.kids||[]).includes(r)&&r!==n.par);
-  const kindLine=n.lvl?[n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
+  const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
    +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
    +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}">`
@@ -393,7 +393,7 @@ function card(n){
    +`<h2>${esc(n.label)}</h2><div class="k">${esc(kindLine||'')}</div>`
    +(paras.length?`<div class="story">${paras.map(p=>'<p>'+storyHTML(p)+'</p>').join('')}</div>`:'')
    +(n.url&&/^https:\/\//.test(n.url)?`<a class="visit" href="${esc(n.url)}">Visit ${esc(n.url.replace(/^https:\/\/(www\.)?/,'').replace(/\/.*$/,''))} →</a>`:'')
-   +(n.children?`<div class="sect"><h3>Inside</h3>${n.kids.length?n.kids.map(k=>`<button type="button" class="row" data-id="${esc(k.id)}">${dot(k)}<span><b>${esc(k.label)}</b>${k.by||k.review||k.note?`<small>${esc([k.by,firstLine(k.review||k.note)].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join(''):'<p class="st">Nothing here yet.</p>'}</div>`:'')
+   +(n.children?`<div class="sect"><h3>Inside</h3>${n.kids.length?n.kids.map(k=>`<button type="button" class="row" data-id="${esc(k.id)}">${dot(k)}<span><b>${esc(k.label)}</b>${k.by||k.review||k.note||k.status?`<small>${esc([k.status?cap(k.status)+' now':'',k.by,firstLine(k.review||k.note)].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join(''):'<p class="st">Nothing here yet.</p>'}</div>`:'')
    +(rel.length?`<div class="sect"><h3>Connected</h3><div class="chips">${rel.map(r=>`<button type="button" class="chip" data-id="${esc(r.id)}">${dot(r)}${esc(r.label)}</button>`).join('')}</div></div>`:'')
    +(n.facets.length?`<div class="sect"><h3>Traits</h3><div class="chips">${n.facets.map(f=>`<button type="button" class="chip" data-f="${esc(f)}">${esc(cap(f))}</button>`).join('')}</div></div>`:'')
    +(n.art&&CREDIT[n.art]?`<div class="credit">${esc(CREDIT[n.art])}</div>`:'')+`</div>`;
@@ -440,7 +440,7 @@ function show(status,tie,rows){
 }
 res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(byId.get(b.dataset.id))});
 const words=s=>String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[];
-const text=n=>[n.label,n.kind,n.by,n.note,n.review,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ');
+const text=n=>[n.label,n.kind,n.by,n.status,n.note,n.review,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ');
 const literal=query=>{const terms=words(query);return nodes.filter(n=>terms.length&&terms.every(t=>words(text(n)).some(w=>w.startsWith(t)))).map(n=>({id:n.id}))};
 let ctl=null;const samplePromise=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
 q.addEventListener('input',()=>{
