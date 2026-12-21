@@ -22,6 +22,10 @@
    "life": "work",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Education",
+   "line": "Studied Business and Computer Science at Washington University in St. Louis for two years."
   }
  },
  {
@@ -40,6 +44,10 @@
    "life": "work",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Experience",
+   "line": "Left WashU after sophomore year to join Bridge, the stablecoin infrastructure company now part of Stripe."
   }
  },
  {
@@ -58,6 +66,10 @@
    "life": "work",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Experience",
+   "line": "Work at Stripe on payments and financial infrastructure."
   }
  },
  {
@@ -89,6 +101,10 @@
    "life": "personal",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Boulder regularly."
   }
  },
  {
@@ -105,6 +121,10 @@
    "life": "personal",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Run for fitness."
   }
  },
  {
@@ -121,6 +141,10 @@
    "life": "personal",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Play Spikeball."
   }
  },
  {
@@ -155,6 +179,10 @@
    "life": "personal",
    "flow": "consumption",
    "truth": "opinion"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Read widely, from investing and tech history to legal thrillers."
   }
  },
  {
@@ -171,6 +199,10 @@
    "life": "personal",
    "flow": "consumption",
    "truth": "opinion"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Read Works in Progress, a magazine of essays on new and underrated ideas."
   }
  },
  {
@@ -322,6 +354,10 @@
    "life": "personal",
    "flow": "consumption",
    "truth": "opinion"
+  },
+  "resume": {
+   "section": "Interests",
+   "line": "Listen to shows on tech, markets, founders and money."
   }
  },
  {
@@ -360,6 +396,10 @@
    "life": "work",
    "flow": "production",
    "truth": "fact"
+  },
+  "resume": {
+   "section": "Fellowships",
+   "line": "Fellowship for young professionals, built around a summer internship in Israel."
   }
  },
  {

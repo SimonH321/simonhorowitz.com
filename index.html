@@ -85,6 +85,14 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .glow{transition:opacity .7s}
 .glow text{font-size:17px;font-weight:300;text-anchor:middle;opacity:.9}
 #map.focused .glow{opacity:0}
+.desc{font-size:14px;fill:#c9bdd6;opacity:0;transition:opacity .6s;pointer-events:none;stroke:none}
+#map.resume .desc{opacity:1;transition-delay:.5s}
+#map.resume .n:not(.kid)>text:not(.desc){font-size:17px}
+#map.resume~.hint{opacity:0!important}
+.resumeG{opacity:0;transition:opacity .6s}
+#map.resume .resumeG{opacity:1;transition-delay:.4s}
+.resumeG text{font-size:13px;font-weight:500;letter-spacing:.02em}
+.resumeG line{stroke-opacity:.3}
 .ringE{fill:none;stroke:#fff;stroke-opacity:.2;stroke-dasharray:2 9;stroke-linecap:round;animation:march 30s linear infinite}
 .ringG{transition:opacity .8s}
 @keyframes march{to{stroke-dashoffset:-330}}
@@ -237,18 +245,27 @@ tops.forEach(n=>n.hood=n.comm);
 // lenses: other ways to sort the same sky. Each thing says which side it sits on in map.json ("lens"); anything that fits neither side leaves the sky while that lens is on
 const LENSES=[
   {id:'default',label:'Default'},
+  {id:'resume',label:'Resume',resume:true,sections:['Experience','Education','Fellowships','Interests'],colors:['#8cc8ff','#b9a4ff','#f5d06f','#7fe3c8']},
   {id:'personal-work',key:'life',label:'Personal vs work',sides:[['personal','Personal'],['work','Work']],colors:['#ff8fa3','#8cc8ff']},
   {id:'consumption-production',key:'flow',label:'Consumption vs production',sides:[['consumption','Consumption'],['production','Production']],colors:['#ffb38a','#7fe3c8']},
   {id:'facts-opinions',key:'truth',label:'Facts vs opinions',sides:[['fact','Facts'],['opinion','Opinions']],colors:['#8cc8ff','#f5d06f']}];
 let lens=LENSES[0];
 const sideOf=n=>{const v=(n.lens||{})[lens.key];return lens.sides.findIndex(x=>x[0]===v)}; // 0 or 1, or -1 when it fits neither
 const lensName=c=>lens.sides[c][1];
-const gone=n=>!!(n.lvl?n.par:n).out;
-const commColor=c=>lens.sides?lens.colors[c]:PAL[c%PAL.length];
+const gone=n=>n.lvl?!!(lens.resume||n.par.out):!!n.out; // a resume shows no sub-items
+function assignLens(){ // which group each thing joins under the current view, or out when it doesn't belong
+  tops.forEach(n=>{n.placed=false;
+    if(lens.resume){n.comm=n.resume?lens.sections.indexOf(n.resume.section):-1;if(n.comm<0&&n.resume)n.comm=lens.sections.length-1}
+    else n.comm=lens.sides?sideOf(n):n.hood;
+    n.out=n.comm<0;if(n.out){n.tx=n.x;n.ty=n.y}});
+  svg.classed('resume',!!lens.resume);
+}
+const commColor=c=>lens.colors?lens.colors[c]:PAL[c%PAL.length];
 
 // lines drawn on the main map: story links, and each thing's 3 strongest ties inside its neighbourhood
 let kept,topLinks;
 function computeLinks(){
+  if(lens.resume){kept=new Set();topLinks=[];return} // a resume reads cleanly with no lines
   const ok=p=>!p.a.out&&!p.b.out;
   kept=new Set(pairs.filter(p=>p.d&&ok(p)));
   tops.forEach(n=>pairs.filter(p=>!p.d&&ok(p)&&(p.a===n||p.b===n)&&p.a.comm===p.b.comm).sort((x,y)=>y.w-x.w).slice(0,2).forEach(p=>kept.add(p)));
@@ -277,6 +294,7 @@ const big=k=>isOpen(k)||!!(matched&&matched.has(k.id));
 const live=d=>d.lvl&&!big(d)?d.par:d; // the tiny stars under a closed section stand for the section itself
 // connections that only appear when you hover over something or dive into it
 function extraFor(n){
+  if(lens.resume)return [];
   if(!n)return [];
   if(!n.lvl)return pairs.filter(p=>!kept.has(p)&&!p.a.out&&!p.b.out&&(p.a===n||p.b===n)).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:Math.min(p.w,3),x:true}));
   if(!isOpen(n))return [];
@@ -297,6 +315,7 @@ const svg=d3.select('#map'),defs=svg.select('defs');
   stops('h'+i,[[0,.8],[.28,.24],[1,0]]);stops('n'+i,[[0,.2],[.55,.08],[1,0]]);
 });
 const ci=c=>{const i=PAL.indexOf(c);return i<0?PAL.length:i};
+const narrow=()=>innerWidth<=700;
 const g=svg.append('g');
 const glowG=g.append('g'),ringG=g.append('g').attr('class','ringG').attr('opacity',0),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
 const ringN=ringG.append('ellipse'),ringE=ringG.append('ellipse').attr('class','ringE');
@@ -309,17 +328,35 @@ N.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+6.5);
 N.append('circle').attr('class','ring').attr('r',d=>R(d)+5);
 N.append('circle').attr('class','core').attr('r',R);
 N.filter(d=>!d.lvl).append('circle').attr('class','pip').attr('r',d=>R(d)*.42);
+{ // the one-sentence description each thing shows on the resume, wrapped to a few lines
+  const wrap=(s,n)=>{const out=[];let cur='';for(const w of String(s).split(' ')){if(cur&&(cur+' '+w).length>n){out.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)out.push(cur);return out};
+  N.filter(d=>!d.lvl&&d.resume).append('text').attr('class','desc').attr('x',d=>R(d)+9).attr('y',8).selectAll('tspan').data(d=>wrap(d.resume.line,narrow()?34:62)).join('tspan').attr('x',function(){return this.parentNode.getAttribute('x')}).attr('dy',(d,i)=>i?18:18).text(d=>d);
+}
+const resumeG=g.insert('g',':first-child').attr('class','resumeG');
+function resumeLayout(){ // section headings, then each entry with its sentence beside its star; two columns on a wide screen, one on a phone
+  const nw=narrow(),cols=nw?[lens.sections.map((_,i)=>i)]:[[0,1,2],[3]],colX=nw?[-150]:[-580,40],rowH=s=>18+18*Math.ceil(s.length/(nw?34:62))+28;
+  const heads=[];let maxY=0;
+  cols.forEach((list,ci)=>{const x=colX[ci];let y=0,first=true;
+    list.forEach(i=>{const sec=lens.sections[i],m=tops.filter(n=>!n.out&&n.comm===i);if(!m.length)return;
+      y+=first?0:34;first=false;heads.push({sec,x,y,c:lens.colors[i]});y+=40;
+      m.forEach(n=>{n.bx=x;n.by=y;y+=rowH(n.resume.line)})});
+    maxY=Math.max(maxY,y)});
+  const off=-maxY/2;tops.forEach(n=>{if(!n.out){n.by+=off;n.tx=n.bx;n.ty=n.by}});heads.forEach(h=>h.y+=off);
+const H=resumeG.selectAll('g').data(heads,d=>d.sec).join(en=>{const e=en.append('g');e.append('text');e.append('line');return e});
+  H.select('text').attr('x',d=>d.x-8).attr('y',d=>d.y).text(d=>d.sec).attr('fill',d=>d.c);
+  H.select('line').attr('x1',d=>d.x-8).attr('x2',d=>d.x+(narrow()?250:500)).attr('y1',d=>d.y+10).attr('y2',d=>d.y+10).attr('stroke',d=>d.c);
+}
 {const t=N.append('text').attr('x',d=>R(d)+(hasKids(d)?12:d.lvl?6:9)).attr('y',d=>d.lvl?3.5:5);
  t.append('tspan').text(d=>d.label);t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);}
 
 const size=()=>svg.attr('viewBox',[-innerWidth/2,-innerHeight/2,innerWidth,innerHeight]);
 size();
-const narrow=()=>innerWidth<=700;
 
 /* ---------- layout: each neighbourhood is a ring; rings sit on a grid shaped like the screen ---------- */
 const CR=4.4,SP=38,wx=()=>narrow()?1.1:1.45; // spacing of the small spiral under a section, and of the open one
 const cloudR=p=>CR*Math.sqrt(p.kids.length+.5);
 function layout(){
+  if(lens.resume)return resumeLayout();
   const pw=(a,b)=>{const q=pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a));return q?q.w:0};
   const chain=m=>{const left=m.slice().sort((a,b)=>deg.get(b.id)-deg.get(a.id)),out=[left.shift()];while(left.length){const last=out[out.length-1];left.sort((a,b)=>pw(last,b)-pw(last,a)||deg.get(b.id)-deg.get(a.id));out.push(left.shift())}return out}; // neighbours on the ring are the most related, so lines stay short
   const groups=d3.groups(tops.filter(n=>!n.out),n=>n.comm).map(([c,m])=>({c,m:chain(m)})).sort((a,b)=>a.c-b.c);
@@ -354,7 +391,7 @@ function makeRoom(){
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const t0=performance.now();
 function ambient(alpha){
-  if(!still){const t=(performance.now()-t0)/1000;for(const n of tops){n.vx+=Math.cos(t*.3+n.seed)*.012;n.vy+=Math.sin(t*.26+n.seed*1.3)*.012}}
+  if(!still&&!lens.resume){const t=(performance.now()-t0)/1000;for(const n of tops){n.vx+=Math.cos(t*.3+n.seed)*.012;n.vy+=Math.sin(t*.26+n.seed*1.3)*.012}}
   if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
 const spot=k=>{const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);return [Math.cos(a)*r*wx(),Math.sin(a)*r]}; // where an item sits when its section is open
@@ -368,10 +405,10 @@ function nest(){ // items rest in a small spiral beneath their section; an open 
   }
 }
 const only=(f,keep)=>{const w=a=>f(a);w.initialize=(ns,...r)=>f.initialize(ns.filter(keep),...r);return w};
-const chargeTop=d3.forceManyBody().strength(d=>d.out?0:-60).distanceMax(220);
+const chargeTop=d3.forceManyBody().strength(d=>d.out||lens.resume?0:-60).distanceMax(220);
 const chargeKid=d3.forceManyBody().strength(k=>isOpen(k)?-12:big(k)?-60:0).distanceMax(320);
 const fX=d3.forceX(d=>d.tx).strength(.16),fY=d3.forceY(d=>d.ty).strength(.16);
-const collide=d3.forceCollide(d=>gone(d)?0:d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+.9):R(d)+16+d.label.length*2.3).strength(.8);
+const collide=d3.forceCollide(d=>gone(d)?0:lens.resume?4:d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+.9):R(d)+16+d.label.length*2.3).strength(.8);
 const sim=d3.forceSimulation(nodes)
   .force('chargeTop',only(chargeTop,n=>!n.lvl)).force('chargeKid',only(chargeKid,n=>n.lvl))
   .force('x',only(fX,n=>!n.lvl)).force('y',only(fY,n=>!n.lvl))
@@ -402,7 +439,7 @@ function colorNodes(){
   E.style('color',l=>l.source.c===l.target.c?l.source.c:'#fff');
 }
 function drawGlows(){
-  const data=d3.groups(tops.filter(n=>!n.out),n=>n.comm).filter(([,m])=>m.length>1||lens.sides).map(([c,m])=>{
+  const data=lens.resume?[]:d3.groups(tops.filter(n=>!n.out),n=>n.comm).filter(([,m])=>m.length>1||lens.sides).map(([c,m])=>{
     const all=[...m,...m.flatMap(p=>p.kids.filter(k=>!big(k)))],x0=d3.min(all,n=>n.x),x1=d3.max(all,n=>n.x),y0=d3.min(all,n=>n.y),y1=d3.max(all,n=>n.y);
     return {comm:c,ci:ci(commColor(c)),label:lens.sides?lensName(c):commName(m),cx:(x0+x1)/2+40,cy:(y0+y1)/2,rx:(x1-x0)/2+170,ry:(y1-y0)/2+130,lx:(x0+x1)/2,top:y0}});
   glowG.selectAll('g').data(data,d=>lens.id+d.comm).join(en=>{const x=en.append('g').attr('class','glow');x.append('ellipse');x.append('text');return x})
@@ -436,11 +473,11 @@ let tf=d3.zoomIdentity,touched=false;
 const zoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);svg.classed('deep',tf.k>=1.9);if(e.sourceEvent)touched=true;if(still)drawSky(0)});
 svg.call(zoom).on('dblclick.zoom',null);
 function fit(ms,list=nodes.filter(n=>!gone(n)),intro){
-  const pad=narrow()?40:120,xs=list.map(n=>n.x),ys=list.map(n=>n.y);
-  const x0=d3.min(xs)-40,x1=d3.max(xs)+(narrow()?150:170),y0=d3.min(ys)-60,y1=d3.max(ys)+30; // labels sit to the right of their stars
+  const pad=narrow()?40:120,xs=list.map(n=>lens.resume?n.tx:n.x),ys=list.map(n=>lens.resume?n.ty:n.y);
+  const x0=d3.min(xs)-40,x1=d3.max(xs)+(lens.resume?(narrow()?260:510):narrow()?150:170),y0=d3.min(ys)-(lens.resume?80:60),y1=d3.max(ys)+(lens.resume?60:30); // labels sit to the right of their stars
   const top=narrow()?150:96,availH=innerHeight-top-112,availW=innerWidth-pad;
   let k=Math.min(availW/(x1-x0),availH/(y1-y0));
-  if(narrow()&&list===nodes)k=Math.min(1.05,availW/(x1-x0)); // phone: fill the width and scroll down through the rest
+  if(narrow()&&(list.length>=tops.filter(n=>!n.out).length))k=Math.min(1.05,availW/(x1-x0)); // phone: fill the width and scroll down through the rest
   k=Math.max(.3,Math.min(1.3,k));
   const cx=(x0+x1)/2,fitsH=(y1-y0)*k<=availH,cy=fitsH?(y0+y1)/2:y0+availH/2/k;
   const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2-12).scale(k);
@@ -484,16 +521,16 @@ function drawSky(ms){
   requestAnimationFrame(drawSky);
 }
 skySize();
-{const want=LENSES.find(l=>l.id===location.hash.slice(1));if(want&&want.sides){lens=want;tops.forEach(n=>{n.comm=sideOf(n);n.out=n.comm<0});computeLinks();layout();tops.forEach(n=>{n.x=n.tx;n.y=n.ty});refreshForces(false);for(let i=0;i<150;i++)sim.tick();render()}}
+{const want=LENSES.find(l=>l.id===location.hash.slice(1));if(want&&(want.sides||want.resume)){lens=want;assignLens();computeLinks();layout();tops.forEach(n=>{n.x=n.tx;n.y=n.ty});refreshForces(false);for(let i=0;i<150;i++)sim.tick();render()}}
 fit(0,nodes,true);requestAnimationFrame(drawSky);
 const lensEl=document.getElementById('lenses');
 const drawLenses=()=>{lensEl.innerHTML=LENSES.map(l=>`<button type="button" data-l="${l.id}" aria-pressed="${l===lens}">${l.label}</button>`).join('')};drawLenses();
 function setLens(id){ // re-sort the whole sky; things fly to their new side and the lines redraw between new neighbours
   const next=LENSES.find(l=>l.id===id)||LENSES[0];if(next===lens)return;lens=next;drawLenses();
   if(focus)dive(null,true);else if(sel)select(null);
-  tops.forEach(n=>{n.placed=false;n.comm=lens.sides?sideOf(n):n.hood;n.out=n.comm<0;if(n.out){n.tx=n.x;n.ty=n.y}});
+  assignLens();
   computeLinks();layout();refreshForces();
-  try{if(lens.sides)history.replaceState(null,'','#'+lens.id);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{if(lens.sides)history.replaceState(null,'','#'+lens.id);else if(lens.resume)history.replaceState(null,'','#resume');else history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   setTimeout(()=>{if(!focus&&!sel)fit(1000)},650);
 }
 lensEl.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLens(b.dataset.l)});
