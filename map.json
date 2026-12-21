@@ -2,7 +2,7 @@
  {
   "id": "washu",
   "label": "WashU",
-  "kind": "University · St. Louis",
+  "kind": "University \u00b7 St. Louis",
   "note": "Washington University in St. Louis.",
   "facets": [
    "education",
@@ -16,7 +16,7 @@
   "art": "washu",
   "story": [
    "I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].",
-   "It’s also where I met [[arielle]]."
+   "It\u2019s also where I met [[arielle]]."
   ]
  },
  {
@@ -44,29 +44,6 @@
    "career"
   ],
   "url": "https://stripe.com"
- },
- {
-  "id": "eight-sleep",
-  "label": "Eight Sleep",
-  "kind": "Product",
-  "note": "Temperature-controlled smart mattress cover that tracks sleep.",
-  "facets": [
-   "sleep",
-   "recovery",
-   "health tech"
-  ]
- },
- {
-  "id": "whoop",
-  "label": "Whoop",
-  "kind": "Product",
-  "note": "Wearable that tracks strain, recovery and sleep.",
-  "facets": [
-   "sleep",
-   "recovery",
-   "health tech",
-   "fitness"
-  ]
  },
  {
   "id": "float",
@@ -127,7 +104,7 @@
   "id": "books",
   "label": "Books",
   "kind": "Collection",
-  "note": "Books I’ve read, with short reviews.",
+  "note": "Books I\u2019ve read, with short reviews.",
   "facets": [
    "reading",
    "ideas"
@@ -238,7 +215,7 @@
    {
     "id": "plain-english",
     "label": "Plain English",
-    "by": "Derek Thompson · The Ringer",
+    "by": "Derek Thompson \u00b7 The Ringer",
     "note": "Derek Thompson explains the big ideas behind the news.",
     "facets": [
      "ideas",
@@ -311,5 +288,50 @@
    "community",
    "leadership"
   ]
+ },
+ {
+  "id": "products-i-like",
+  "label": "Products I like",
+  "kind": "Collection",
+  "note": "Products I like.",
+  "children": [
+   {
+    "id": "whoop",
+    "label": "Whoop",
+    "note": "Wearable that tracks strain, recovery and sleep.",
+    "facets": [
+     "sleep",
+     "recovery",
+     "health tech",
+     "fitness"
+    ]
+   },
+   {
+    "id": "eight-sleep",
+    "label": "Eight Sleep",
+    "note": "Temperature-controlled smart mattress cover that tracks sleep.",
+    "facets": [
+     "sleep",
+     "recovery",
+     "health tech"
+    ]
+   },
+   {
+    "id": "nikecraft-general-purpose-shoe",
+    "label": "NikeCraft General Purpose Shoe",
+    "by": "Tom Sachs and Nike",
+    "facets": [
+     "sneakers",
+     "design"
+    ],
+    "url": "https://store.tomsachs.com/products/nikecraft-general-purpose-shoe?variant=41509654233278"
+   }
+  ],
+  "facets": [
+   "products",
+   "health tech",
+   "fitness"
+  ],
+  "childKind": "Product"
  }
 ]
