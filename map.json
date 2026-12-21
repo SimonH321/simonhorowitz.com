@@ -1,0 +1,315 @@
+[
+ {
+  "id": "washu",
+  "label": "WashU",
+  "kind": "University · St. Louis",
+  "note": "Washington University in St. Louis.",
+  "facets": [
+   "education",
+   "places",
+   "st. louis"
+  ],
+  "links": [
+   "bridge",
+   "arielle"
+  ],
+  "art": "washu",
+  "story": [
+   "I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].",
+   "It’s also where I met [[arielle]]."
+  ]
+ },
+ {
+  "id": "bridge",
+  "label": "Bridge",
+  "kind": "Company",
+  "note": "Stablecoin infrastructure company, part of Stripe.",
+  "facets": [
+   "stablecoins",
+   "fintech",
+   "companies",
+   "payments"
+  ],
+  "url": "https://bridge.xyz"
+ },
+ {
+  "id": "stripe",
+  "label": "Stripe",
+  "kind": "Company",
+  "note": "Payments and financial infrastructure company.",
+  "facets": [
+   "payments",
+   "fintech",
+   "companies",
+   "career"
+  ],
+  "url": "https://stripe.com"
+ },
+ {
+  "id": "eight-sleep",
+  "label": "Eight Sleep",
+  "kind": "Product",
+  "note": "Temperature-controlled smart mattress cover that tracks sleep.",
+  "facets": [
+   "sleep",
+   "recovery",
+   "health tech"
+  ]
+ },
+ {
+  "id": "whoop",
+  "label": "Whoop",
+  "kind": "Product",
+  "note": "Wearable that tracks strain, recovery and sleep.",
+  "facets": [
+   "sleep",
+   "recovery",
+   "health tech",
+   "fitness"
+  ]
+ },
+ {
+  "id": "float",
+  "label": "Float tank",
+  "kind": "Activity",
+  "note": "Floating in a sensory deprivation tank.",
+  "facets": [
+   "recovery",
+   "wellness"
+  ]
+ },
+ {
+  "id": "bouldering",
+  "label": "Bouldering",
+  "kind": "Activity",
+  "note": "Climbing short walls without ropes.",
+  "facets": [
+   "fitness",
+   "sport",
+   "climbing"
+  ]
+ },
+ {
+  "id": "running",
+  "label": "Running",
+  "kind": "Activity",
+  "note": "Running for fitness.",
+  "facets": [
+   "fitness",
+   "sport",
+   "endurance"
+  ]
+ },
+ {
+  "id": "spikeball",
+  "label": "Spikeball",
+  "kind": "Game",
+  "note": "Roundnet: a two-on-two game of bouncing a ball off a small round net.",
+  "facets": [
+   "sport",
+   "games",
+   "outdoors"
+  ]
+ },
+ {
+  "id": "nyt-games",
+  "label": "NYT Games",
+  "kind": "Game",
+  "note": "New York Times puzzle games such as Wordle, Connections and the Crossword.",
+  "facets": [
+   "games",
+   "puzzles",
+   "new york"
+  ],
+  "url": "https://www.nytimes.com/crosswords"
+ },
+ {
+  "id": "books",
+  "label": "Books",
+  "kind": "Collection",
+  "note": "Books I’ve read, with short reviews.",
+  "facets": [
+   "reading",
+   "ideas"
+  ],
+  "childKind": "Book",
+  "children": []
+ },
+ {
+  "id": "works-in-progress",
+  "label": "Works in Progress",
+  "kind": "Magazine",
+  "note": "Magazine of essays on new and underrated ideas for progress.",
+  "facets": [
+   "reading",
+   "ideas",
+   "progress"
+  ]
+ },
+ {
+  "id": "places",
+  "label": "Places",
+  "kind": "Collection",
+  "note": "Places that matter to me.",
+  "facets": [
+   "places"
+  ],
+  "childKind": "Place",
+  "children": [
+   {
+    "id": "brooklyn",
+    "label": "Brooklyn",
+    "note": "New York City borough.",
+    "facets": [
+     "new york",
+     "home"
+    ]
+   },
+   {
+    "id": "san-francisco",
+    "label": "San Francisco",
+    "note": "City on the San Francisco Bay in Northern California.",
+    "facets": [
+     "california",
+     "tech"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "teams",
+  "label": "Sports teams",
+  "kind": "Collection",
+  "note": "Teams I root for.",
+  "facets": [
+   "sport",
+   "fandom",
+   "new york"
+  ],
+  "childKind": "Team",
+  "children": [
+   {
+    "id": "yankees",
+    "label": "New York Yankees",
+    "note": "Baseball team from the Bronx.",
+    "facets": [
+     "new york",
+     "baseball"
+    ]
+   },
+   {
+    "id": "jets",
+    "label": "New York Jets",
+    "note": "NFL football team.",
+    "facets": [
+     "new york",
+     "football"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "podcasts",
+  "label": "Podcasts",
+  "kind": "Collection",
+  "note": "Podcasts I listen to.",
+  "facets": [
+   "listening",
+   "ideas"
+  ],
+  "childKind": "Podcast",
+  "children": [
+   {
+    "id": "ben-and-emil",
+    "label": "The Ben and Emil Show",
+    "by": "Ben and Emil"
+   },
+   {
+    "id": "all-in",
+    "label": "All-In",
+    "by": "Chamath Palihapitiya, Jason Calacanis, David Sacks and David Friedberg",
+    "note": "Weekly show on tech, markets and politics.",
+    "facets": [
+     "tech",
+     "markets",
+     "business"
+    ]
+   },
+   {
+    "id": "plain-english",
+    "label": "Plain English",
+    "by": "Derek Thompson · The Ringer",
+    "note": "Derek Thompson explains the big ideas behind the news.",
+    "facets": [
+     "ideas",
+     "economics",
+     "news"
+    ]
+   },
+   {
+    "id": "david-senra",
+    "label": "David Senra",
+    "by": "David Senra",
+    "note": "Conversations and deep dives on great founders and their biographies.",
+    "facets": [
+     "founders",
+     "biography",
+     "business"
+    ]
+   },
+   {
+    "id": "tbpn",
+    "label": "TBPN",
+    "by": "John Coogan and Jordi Hays",
+    "note": "Daily live show on tech and business.",
+    "facets": [
+     "tech",
+     "startups",
+     "news"
+    ]
+   },
+   {
+    "id": "psychology-of-money-podcast",
+    "label": "The Psychology of Money",
+    "by": "Morgan Housel",
+    "note": "Morgan Housel on money, behavior and investing.",
+    "facets": [
+     "money",
+     "investing"
+    ],
+    "links": [
+     "b-the-psychology-of-money"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "arielle",
+  "label": "Arielle",
+  "kind": "Person",
+  "note": "My beautiful girlfriend of two and a half years.",
+  "facets": [
+   "people",
+   "love"
+  ],
+  "links": [
+   "washu"
+  ],
+  "photo": "img/arielle.jpg",
+  "story": [
+   "My beautiful girlfriend of two and a half years. We met at [[washu]]."
+  ]
+ },
+ {
+  "id": "birthright-excel",
+  "label": "Birthright Excel",
+  "kind": "Fellowship",
+  "note": "Fellowship for young professionals with summer internships in Israel.",
+  "facets": [
+   "fellowship",
+   "career",
+   "community",
+   "leadership"
+  ]
+ }
+]
