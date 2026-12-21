@@ -179,9 +179,8 @@ const CREDIT={washu:'Illustration of Brookings Hall'};
 /* ---------- graph ---------- */
 const PAL=['#ff8fa3','#b9a4ff','#7fe3c8','#8cc8ff','#ffb38a','#f5d06f'];
 const WHITE='#e9e2ef';
-const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
-const colorOf=label=>PAL[hash(label)%PAL.length];
-// level 0 = things on the main map; level 1 = things inside a collection (each book sits in a small cloud beneath Books)
+const cap=s=>String(s).replace(/(^|\s)\S/g,c=>c.toUpperCase());
+// level 0 = things on the main map; level 1 = things inside a section (each book sits in a small spiral beneath Books)
 const nodes=[];
 things.forEach((t,i)=>{
   const p={...t,facets:t.facets||[],lvl:0,seed:i*2.399,c:WHITE,kids:[]};nodes.push(p);
@@ -189,18 +188,38 @@ things.forEach((t,i)=>{
 });
 const tops=nodes.filter(n=>!n.lvl),kidsAll=nodes.filter(n=>n.lvl);
 const byId=new Map(nodes.map(n=>[n.id,n]));
+const hasKids=n=>!!(n.kids&&n.kids.length);
 const shared=(a,b)=>a.facets.filter(f=>b.facets.includes(f));
 const direct=(a,b)=>(a.links||[]).includes(b.id)||(b.links||[]).includes(a.id);
 const mk=(a,b,o)=>({key:a.id+'|'+b.id,source:a,target:b,s:[],d:false,k:false,w:1,off:Math.random(),...o});
-const hasKids=n=>!!(n.kids&&n.kids.length);
+// a section is also linked by the traits most of its items share (Products I like -> recovery, sleep)
+tops.forEach(p=>{const t={};p.kids.forEach(k=>k.facets.forEach(f=>t[f]=(t[f]||0)+1));p.lf=[...new Set([...p.facets,...Object.keys(t).filter(f=>t[f]>=Math.max(2,p.kids.length*.34))])]});
+const sharedL=(a,b)=>a.lf.filter(f=>b.lf.includes(f));
 
-// main-map links: direct story links, plus each thing's 3 strongest shared-trait neighbours
+// how strongly each pair of things belongs together: shared traits, plus a story link
 const pairs=[];
-for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],s=shared(a,b),d=direct(a,b);if(s.length||d)pairs.push({a,b,s,d})}
+for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],s=sharedL(a,b),d=direct(a,b);if(s.length||d)pairs.push({a,b,s,d,w:s.length+(d?2:0)})}
+
+// neighbourhoods: greedy modularity merging, so related things settle into the same corner of the map
+{
+  const W=d3.sum(pairs,p=>p.w)||1,deg=new Map(tops.map(n=>[n,0]));pairs.forEach(p=>{deg.set(p.a,deg.get(p.a)+p.w);deg.set(p.b,deg.get(p.b)+p.w)});
+  let groups=tops.map(n=>[n]);
+  const between=(A,B)=>d3.sum(pairs,p=>(A.includes(p.a)&&B.includes(p.b))||(A.includes(p.b)&&B.includes(p.a))?p.w:0);
+  const tot=A=>d3.sum(A,n=>deg.get(n))/(2*W);
+  for(;;){let best=null,bq=1e-9;
+    for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){const q=between(groups[i],groups[j])/W-2*tot(groups[i])*tot(groups[j]);if(q>bq){bq=q;best=[i,j]}}
+    if(!best)break;groups[best[0]]=groups[best[0]].concat(groups[best[1]]);groups.splice(best[1],1)}
+  groups.sort((a,b)=>b.length-a.length||d3.sum(b,n=>n.kids.length)-d3.sum(a,n=>n.kids.length));
+  groups.forEach((m,i)=>m.forEach(n=>n.comm=i));
+}
+let commCount=d3.max(tops,n=>n.comm)+1;
+const commColor=c=>PAL[c%PAL.length];
+
+// lines drawn on the main map: story links, and each thing's 3 strongest ties inside its neighbourhood
 const kept=new Set(pairs.filter(p=>p.d));
-tops.forEach(n=>pairs.filter(p=>!p.d&&(p.a===n||p.b===n)).sort((x,y)=>y.s.length-x.s.length).slice(0,3).forEach(p=>kept.add(p)));
-const topLinks=[...kept].map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:p.d?3:p.s.length}));
-// links inside collections, drawn only while that collection is open
+tops.forEach(n=>pairs.filter(p=>!p.d&&(p.a===n||p.b===n)&&p.a.comm===p.b.comm).sort((x,y)=>y.w-x.w).slice(0,2).forEach(p=>kept.add(p)));
+const topLinks=[...kept].map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:p.d?3:Math.min(p.s.length,3)}));
+// links inside sections, drawn only while that section is open
 const homeLinks=[],sibLinks=[],kidDirect=[];
 tops.forEach(p=>{
   p.kids.forEach(k=>homeLinks.push(mk(p,k,{k:true,w:2})));
@@ -210,8 +229,8 @@ tops.forEach(p=>{
 });
 kidsAll.forEach(n=>(n.links||[]).forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)kidDirect.push(mk(n,o,{d:true,w:3}))}));
 const deg=new Map(tops.map(n=>[n.id,0]));topLinks.forEach(l=>{deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)});
-const R=n=>n.lvl?3.2:5+Math.min(deg.get(n.id),5)*1.1+(hasKids(n)?1.5:0);
-const edgeOp=l=>.07+l.w*.06;
+const R=n=>n.lvl?2.6:5.5+Math.min(deg.get(n.id),4)*.9+(hasKids(n)?1.5:0);
+const edgeOp=l=>l.k?.18:.1+l.w*.07;
 
 const openSet=new Set();
 let matched=null,sel=null,focusN=null,hover=null,dragging=false;
@@ -226,8 +245,8 @@ const g=svg.append('g');
 const hullG=g.append('g'),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
 let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle');
 const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label);
-N.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?6:12));
-N.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+7);
+N.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?5:12));
+N.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+6.5);
 N.append('circle').attr('class','ring').attr('r',d=>R(d)+5);
 N.append('circle').attr('class','core').attr('r',R);
 {const t=N.append('text').attr('x',d=>R(d)+(hasKids(d)?12:d.lvl?6:9)).attr('y',d=>d.lvl?3.5:5);
@@ -235,76 +254,92 @@ N.append('circle').attr('class','core').attr('r',R);
 
 const size=()=>svg.attr('viewBox',[-innerWidth/2,-innerHeight/2,innerWidth,innerHeight]);
 size();
+const narrow=()=>innerWidth<=700;
+
+/* ---------- layout: each neighbourhood is a ring; rings sit on a grid shaped like the screen ---------- */
+const CR=4.4; // spacing of the little spiral of items under a section
+const cloudR=p=>CR*Math.sqrt(p.kids.length+.5);
+function layout(){
+  const pw=(a,b)=>{const q=pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a));return q?q.w:0};
+  const chain=m=>{const rest=m.slice().sort((a,b)=>deg.get(b.id)-deg.get(a.id)),out=[rest.shift()];while(rest.length){const last=out[out.length-1];rest.sort((a,b)=>pw(last,b)-pw(last,a)||deg.get(b.id)-deg.get(a.id));out.push(rest.shift())}return out}; // neighbours on the ring are the most related, so lines stay short
+  const groups=d3.groups(tops,n=>n.comm).map(([c,m])=>({c,m:chain(m)}));
+  groups.forEach(G=>{const n=G.m.length;G.r=n===1?0:Math.max(78,n*58/Math.PI);G.w=2*G.r*1.3+150;G.h=2*G.r+90+d3.max(G.m,p=>hasKids(p)?2*cloudR(p)+24:0)});
+  const W=innerWidth,H=innerHeight-(narrow()?170:110);
+  const cols=narrow()?1:Math.max(1,Math.min(groups.length,Math.ceil(Math.sqrt(groups.length*W/H))));
+  const rows=d3.range(Math.ceil(groups.length/cols)).map(r=>groups.slice(r*cols,r*cols+cols));
+  const rowH=rows.map(r=>d3.max(r,G=>G.h)),totalH=d3.sum(rowH);
+  let y=-totalH/2;
+  rows.forEach((r,ri)=>{
+    const tw=d3.sum(r,G=>G.w);let x=-tw/2;
+    r.forEach(G=>{G.cx=x+G.w/2;G.cy=y+rowH[ri]/2-14;x+=G.w;
+      G.m.forEach((n,j)=>{const a=-Math.PI/2+(j+(G.m.length===2?.5:0))/G.m.length*2*Math.PI;n.bx=G.cx+Math.cos(a)*G.r*1.3;n.by=G.cy+Math.sin(a)*G.r})});
+    y+=rowH[ri];
+  });
+  tops.forEach(n=>{if(!n.placed){n.tx=n.bx;n.ty=n.by}});
+}
+layout();
+function makeRoom(){ // an open section pushes its neighbours' resting spots outward
+  tops.forEach(t=>{t.tx=t.placed?t.px:t.bx;t.ty=t.placed?t.py:t.by});
+  for(const p of openSet){const rc=110+38*Math.sqrt(p.kids.length+1.2)*1.6;
+    for(const t of tops){if(t===p)continue;const dx=t.tx-p.tx,dy=t.ty-p.ty,d=Math.hypot(dx,dy)||1;if(d<rc){t.tx=p.tx+dx/d*rc;t.ty=p.ty+dy/d*rc}}}
+}
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const t0=performance.now();
 function ambient(alpha){
-  if(!still){const t=(performance.now()-t0)/1000;for(const n of nodes){const a=n.lvl?.008:.02;n.vx+=Math.cos(t*.3+n.seed)*a;n.vy+=Math.sin(t*.26+n.seed*1.3)*a}}
+  if(!still){const t=(performance.now()-t0)/1000;for(const n of tops){n.vx+=Math.cos(t*.3+n.seed)*.012;n.vy+=Math.sin(t*.26+n.seed*1.3)*.012}}
   if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
 const SP=38;
-function nest(){ // closed collections keep their items in a small cloud just beneath them
+function nest(){ // items stay in a tidy spiral just beneath their section; an open section fans them out around itself
   for(const k of kidsAll){
     if(matched&&matched.has(k.id))continue;
-    const p=k.par;let tx,ty,s;
-    if(isOpen(k)){const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);tx=p.x+Math.cos(a)*r*1.7;ty=p.y+Math.sin(a)*r;s=.09} // open: a sunflower spiral around the collection, first items closest
-    else{const cr=Math.sqrt(p.kids.length)*6.2;tx=p.x;ty=p.y+R(p)+16+cr;s=.05}
+    const p=k.par,a=k.idx*2.39996;let tx,ty,s;
+    if(isOpen(k)){const r=SP*Math.sqrt(k.idx+1.2);tx=p.x+Math.cos(a+.8)*r*1.7;ty=p.y+Math.sin(a+.8)*r;s=.09}
+    else{const r=CR*Math.sqrt(k.idx+.5);tx=p.x+Math.cos(a)*r;ty=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r;s=.18}
     k.vx+=(tx-k.x)*s;k.vy+=(ty-k.y)*s;
-  }
-  for(const p of openSet){ // an open collection clears space around itself
-    const rc=90+SP*Math.sqrt(p.kids.length+1.2)*1.5;
-    for(const t of tops){if(t===p)continue;const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;if(d<rc){const f=(rc-d)/d*.08;t.vx+=dx*f;t.vy+=dy*f}}
   }
 }
 const only=(f,keep)=>{const w=a=>f(a);w.initialize=(ns,...r)=>f.initialize(ns.filter(keep),...r);return w};
-const chargeTop=d3.forceManyBody().strength(-340);
-const chargeKid=d3.forceManyBody().strength(k=>isOpen(k)?-12:big(k)?-60:-2).distanceMax(320);
-const linkF=d3.forceLink().id(d=>d.id).distance(d=>d.k?70+Math.sqrt(d.source.kids.length)*14:d.source.lvl||d.target.lvl?70:130-d.w*18).strength(d=>d.k?.5:d.source.lvl&&d.target.lvl?.12:.08+d.w*.1);
-const collide=d3.forceCollide(d=>d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+2.4):R(d)+22+d.label.length*2.6).strength(.9);
+const chargeTop=d3.forceManyBody().strength(-60).distanceMax(220);
+const chargeKid=d3.forceManyBody().strength(k=>isOpen(k)?-12:big(k)?-60:0).distanceMax(320);
+const fX=d3.forceX(d=>d.tx).strength(.16),fY=d3.forceY(d=>d.ty).strength(.16);
+const collide=d3.forceCollide(d=>d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+.9):R(d)+16+d.label.length*2.3).strength(.8);
 const sim=d3.forceSimulation(nodes)
-  .force('link',linkF)
   .force('chargeTop',only(chargeTop,n=>!n.lvl)).force('chargeKid',only(chargeKid,n=>n.lvl))
-  .force('x',only(d3.forceX(0).strength(.035),n=>!n.lvl)).force('y',only(d3.forceY(0).strength(.05),n=>!n.lvl))
+  .force('x',only(fX,n=>!n.lvl)).force('y',only(fY,n=>!n.lvl))
   .force('collide',collide).force('nest',nest).force('ambient',ambient)
-  .stop();
+  .velocityDecay(.45).stop();
+const retarget=()=>{fX.x(fX.x());fY.y(fY.y())};
 function refreshForces(heat=true){
-  act=activeLinks();linkF.links(act.filter(l=>!l.k&&!l.source.lvl&&!l.target.lvl&&!openSet.has(l.source)&&!openSet.has(l.target))); // an open collection lets go of its neighbours so they can make roomchargeKid.strength(chargeKid.strength());collide.radius(collide.radius());
-  E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.8:.6+d.w*.5).attr('stroke-dasharray',d=>d.d?'4 4':null));
-  S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6));
-  labels();
+  act=activeLinks();makeRoom();retarget();
+  chargeKid.strength(chargeKid.strength());collide.radius(collide.radius());
+  E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.7:.7+d.w*.45).attr('stroke-dasharray',d=>d.d?'4 4':null));
+  S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.5));
+  labels();colorNodes();
   if(heat)sim.alpha(Math.max(sim.alpha(),.5)).restart();
 }
 const labels=()=>N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover));
 
-// dynamic clusters on the main map: close together AND sharing a trait; named by their most common trait
-const D=120;
-const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-function clusters(){
-  const parent=new Map(tops.map(n=>[n,n]));const find=n=>parent.get(n)===n?n:find(parent.get(n));
-  for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j];if(Math.hypot(a.x-b.x,a.y-b.y)<D&&shared(a,b).length)parent.set(find(a),find(b))}
-  const groups=new Map();tops.forEach(n=>{const r=find(n);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(n)});
-  return [...groups.values()].filter(m=>m.length>1).map(m=>{
-    const tally={};m.forEach(n=>n.facets.forEach(f=>tally[f]=(tally[f]||0)+1));
-    const best=Object.entries(tally).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
-    const label=best&&best[1]>1?cap(best[0]):'';
-    return {m,label,c:label?colorOf(best[0]):WHITE,key:m.map(n=>n.id).sort().join(),pad:30};
-  });
-}
+// neighbourhood clouds, named by the trait their members share most; they follow the things as they move
 const line=d3.line().curve(d3.curveCatmullRomClosed.alpha(.6));
-let cs=[];
+function commName(m){const t={};m.forEach(n=>n.lf.forEach(f=>t[f]=(t[f]||0)+1));const b=Object.entries(t).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return b&&b[1]>=Math.max(2,Math.ceil(m.length/2))?cap(b[0]):''} // only a trait most of them share
+let comms=[];
 function colorNodes(){
-  tops.forEach(n=>n.c=WHITE);cs.forEach(c=>c.m.forEach(n=>n.c=c.c));kidsAll.forEach(n=>n.c=n.par.c);
+  const size=d3.rollup(tops,v=>v.length,n=>n.comm);
+  tops.forEach(n=>n.c=size.get(n.comm)>1?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
   N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>d.c);
+  E.attr('stroke',l=>!l.source.lvl&&!l.target.lvl&&l.source.comm===l.target.comm?l.source.c:'#fff');
 }
 function drawHulls(){
-  cs=clusters();colorNodes();
-  const colls=tops.filter(hasKids).map(p=>({m:[p,...p.kids],label:'',c:p.c,key:'p:'+p.id,pad:openSet.has(p)?22:10,coll:true,open:openSet.has(p),p}));
-  hullG.selectAll('g').data([...cs,...colls],d=>d.key).join(en=>{const x=en.append('g');x.append('path');x.append('text');return x})
+  comms=d3.groups(tops,n=>n.comm).filter(([,m])=>m.length>1).map(([c,m])=>({m:[...m,...m.flatMap(p=>p.kids)],label:commName(m),c:commColor(c),key:'c'+c,pad:26}));
+  const colls=tops.filter(hasKids).map(p=>({m:[p,...p.kids],label:'',c:p.c,key:'p:'+p.id,pad:openSet.has(p)?22:9,coll:true,open:openSet.has(p),p}));
+  hullG.selectAll('g').data([...comms,...colls],d=>d.key).join(en=>{const x=en.append('g');x.append('path');x.append('text');return x})
    .attr('class',d=>'hull'+(d.coll?' coll':'')+(d.open?' open':''))
    .each(function(c){
-    const pts=[];c.m.forEach(n=>{const r=R(n)+c.pad;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
+    const pts=[];c.m.forEach(n=>{const r=(n.lvl?3:R(n))+c.pad;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
     const hull=d3.polygonHull(pts),s=d3.select(this);
     s.select('path').attr('d',line(hull)).attr('fill',c.c).attr('stroke',c.c);
-    s.select('text').text(c.label).attr('x',d3.mean(c.m,n=>n.x)).attr('y',d3.min(hull,p=>p[1])-8).attr('text-anchor','middle').attr('fill',c.c);
+    s.select('text').text(c.label).attr('x',d3.mean(c.m.filter(n=>!n.lvl),n=>n.x)).attr('y',d3.min(hull,p=>p[1])-9).attr('text-anchor','middle').attr('fill',c.c);
   });
   applyHullDim();
 }
@@ -319,26 +354,31 @@ function render(){
   if(++frame%3===0)drawHulls();
   if(focusN)drawEdgeLabels(focusN);
 }
+// start everything at its resting spot, already tidy
+tops.forEach(n=>{n.x=n.tx+(Math.random()-.5)*4;n.y=n.ty+(Math.random()-.5)*4});
+kidsAll.forEach(k=>{const p=k.par,a=k.idx*2.39996,r=CR*Math.sqrt(k.idx+.5);k.x=p.x+Math.cos(a)*r;k.y=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r});
 refreshForces(false);
-for(let i=0;i<450;i++)sim.tick(); // start settled, no explosion on load
+for(let i=0;i<220;i++)sim.tick();
 drawHulls();render();
-sim.on('tick',render).alphaTarget(still?0:.012).restart();
+sim.on('tick',render).alphaTarget(still?0:.008).restart();
 
 /* ---------- camera ---------- */
 let tf=d3.zoomIdentity,touched=false;
 const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);bg.attr('transform',`translate(${tf.x*.4},${tf.y*.4})`);svg.classed('deep',tf.k>=1.9);if(e.sourceEvent)touched=true});
 svg.call(zoom).on('dblclick.zoom',null);
-const narrow=()=>innerWidth<=700;
 function fit(ms,list=nodes){
-  const xs=list.map(n=>n.x),ys=list.map(n=>n.y),w=d3.max(xs)-d3.min(xs)+280,h=d3.max(ys)-d3.min(ys)+200;
-  const top=narrow()?150:90,k=Math.min(1.3,Math.max(.4,Math.min(innerWidth/w,(innerHeight-top-30)/h)));
-  const cx=(d3.min(xs)+d3.max(xs))/2,cy=(d3.min(ys)+d3.max(ys))/2;
-  const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2).scale(k);
+  const pad=narrow()?40:120,xs=list.map(n=>n.x),ys=list.map(n=>n.y);
+  const x0=d3.min(xs)-40,x1=d3.max(xs)+(narrow()?150:170),y0=d3.min(ys)-40,y1=d3.max(ys)+30; // labels sit to the right of their dots
+  const top=narrow()?150:96,availH=innerHeight-top-24,availW=innerWidth-pad;
+  let k=Math.min(availW/(x1-x0),availH/(y1-y0));
+  if(narrow()&&list===nodes)k=Math.min(1.05,availW/(x1-x0)); // phone: fill the width and scroll down through the rest
+  k=Math.max(.3,Math.min(1.3,k));
+  const cx=(x0+x1)/2,fitsH=(y1-y0)*k<=availH,cy=fitsH?(y0+y1)/2:y0+availH/2/k;
+  const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2-12).scale(k);
   ms?svg.transition().duration(ms).call(zoom.transform,t):svg.call(zoom.transform,t);
 }
 fit(0);requestAnimationFrame(()=>svg.classed('ready',true));
-setTimeout(()=>{if(!touched&&!sel&&!matched)fit(900)},1300); // settle, then frame everything
-function frameNode(n){ // bring a node (and its open collection) into the open part of the screen beside the panel
+function frameNode(n){ // bring a node (and its open section) into the open part of the screen beside the panel
   const grp=hasKids(n)?[n,...n.kids]:[n],cx=d3.mean(grp,d=>d.x),cy=d3.mean(grp,d=>d.y);
   const span=hasKids(n)?Math.max(d3.max(grp,d=>d.x)-d3.min(grp,d=>d.x),d3.max(grp,d=>d.y)-d3.min(grp,d=>d.y))+260:0;
   const room=narrow()?innerWidth:innerWidth-460;
@@ -346,7 +386,7 @@ function frameNode(n){ // bring a node (and its open collection) into the open p
   const ox=narrow()?0:-(Math.min(420,innerWidth-32)+40)/2,oy=narrow()?-innerHeight*.28:20;
   svg.transition().duration(800).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(ox-cx*k,oy-cy*k).scale(k));
 }
-let rt;addEventListener('resize',()=>{size();clearTimeout(rt);rt=setTimeout(()=>{if(sel)frameNode(sel);else if(!touched)fit(500)},200)});
+let rt;addEventListener('resize',()=>{size();clearTimeout(rt);rt=setTimeout(()=>{layout();refreshForces();if(sel)frameNode(sel);else if(!touched)setTimeout(()=>fit(500),600)},200)});
 
 /* ---------- interaction ---------- */
 const nb=n=>act.filter(l=>l.source===n||l.target===n);
@@ -366,9 +406,16 @@ function spotlight(n){ // n = node to focus, or null to restore
   hullDim=d=>!(d.coll&&d.p===home);applyHullDim();drawEdgeLabels(n);
 }
 const drag=d3.drag()
-  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
+  .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.15).restart();d.fx=d.x;d.fy=d.y})
   .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
-  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.012);if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
+  .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.008);
+    if(!d.lvl){d.placed=true;d.px=d.x;d.py=d.y;regroup(d);makeRoom();retarget();colorNodes()} // it stays where you drop it, and joins the neighbourhood it lands in
+    if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
+function regroup(d){
+  const cents=d3.groups(tops.filter(n=>n!==d),n=>n.comm).map(([c,m])=>({c,x:d3.mean(m,n=>n.x),y:d3.mean(m,n=>n.y),r:m.length>1?d3.max(m,n=>Math.hypot(n.x-d3.mean(m,q=>q.x),n.y-d3.mean(m,q=>q.y))):0}));
+  const near=cents.map(c=>({...c,dist:Math.hypot(d.x-c.x,d.y-c.y)})).sort((a,b)=>a.dist-b.dist)[0];
+  if(near&&near.dist<near.r+120)d.comm=near.c;else d.comm=commCount++;
+}
 N.on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse'||dragging)return;hover=d;labels();if(!matched)spotlight(d)})
  .on('pointerleave',e=>{if(e.pointerType!=='mouse'||dragging)return;hover=null;labels();if(!matched)spotlight(sel)})
  .on('click',(e,d)=>{e.stopPropagation();open(d)})
@@ -402,7 +449,7 @@ function open(n){
   if(sel&&sel!==n){sel.fx=null;sel.fy=null}
   sel=n;openSet.clear();const c=collOf(n);if(c)openSet.add(c);
   refreshForces();N.classed('sel',d=>d===n);
-  if(!n){panel.classList.remove('open');matched?paintHits():spotlight(null);hint.style.opacity=1;return}
+  if(!n){panel.classList.remove('open');matched?paintHits():spotlight(null);hint.style.opacity=1;if(!matched)setTimeout(()=>fit(800),350);return} // closing goes back to the whole map
   n.fx=n.x;n.fy=n.y; // hold it still while it's open
   panel.innerHTML=card(n);panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;
   matched?paintHits():spotlight(n);
