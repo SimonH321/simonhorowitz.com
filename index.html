@@ -7,24 +7,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, personal, quietly luminous
-   IDEA a constellation: things he likes are stars, shared traits are the lines, clusters are nebulae that form wherever stars gather
-   PICTURE the map itself full screen; opening a star shows its story with an illustration
-   COLOUR plum-black night, soft white ink, six pastel cluster colours
+/* VOICE personal, luminous, a little cinematic
+   IDEA a night sky that is one person's world: every thing he likes is a star, shared traits are the lines, and double-clicking a star re-centres the sky on it
+   PICTURE the sky itself, full screen: drifting starfield, glowing neighbourhoods, connections that draw themselves in
+   COLOUR plum-black night, soft white ink, six pastel star colours
    TYPE Roboto 300 for names and titles, 400/500 for text
-   LAYOUT name top-left, search top-right, map fills the screen; story panel slides in on the right (laptop) or up from the bottom (phone) */
-:root{color-scheme:dark;--bg:#120c18;--ink:#f4eef7;--mute:#a395b3;--line:rgba(255,255,255,.1);--glass:rgba(30,20,40,.78);--acc:#ff8fa3}
+   LAYOUT name and trail top-left, search top-right, sky everywhere; the card slides in on the right (laptop) or up from the bottom (phone) */
+:root{color-scheme:dark;--bg:#0d0914;--ink:#f4eef7;--mute:#a395b3;--line:rgba(255,255,255,.1);--glass:rgba(24,16,34,.72);--acc:#ff8fa3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(1200px 800px at 25% 15%,#2b1a38 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow:hidden}
-#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1s}
+body{margin:0;background:radial-gradient(1100px 760px at 18% 8%,#2c1a3b 0%,transparent 62%),radial-gradient(900px 700px at 88% 96%,#13233f 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.2s}
 #map.ready{opacity:1}
 #map:active{cursor:grabbing}
 .top{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));pointer-events:none}
 .top>*{pointer-events:auto}
-.name{font-weight:300;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;cursor:pointer}
+.name{font-weight:300;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;cursor:pointer;animation:name 1.8s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes name{from{opacity:0;letter-spacing:.22em}}
+#trail{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;font-size:14px;color:var(--mute)}
+#trail button{background:none;border:0;padding:2px 0;color:var(--mute);font:inherit;cursor:pointer}
+#trail button:hover,#trail [aria-current]{color:var(--ink)}
 .side{width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
-.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 form{display:flex;gap:6px;border-radius:999px;padding:4px}
 form:focus-within{border-color:rgba(255,143,163,.55)}
 #q{flex:1;font:16px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:8px 14px;outline:none}
@@ -36,24 +41,25 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 .st{font-size:13px;color:var(--mute)}
 .tie{font-size:15px;margin:8px 0 2px}
 .row{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:var(--ink);font:inherit;cursor:pointer}
+.row:hover b{color:#fff}
 .st+.row,.tie+.row{margin-top:10px}
-.row i,.go i{flex:none;width:8px;height:8px;border-radius:50%;display:inline-block}
+.row i,.go i,.chip i{flex:none;width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
 .row b{font-weight:500}
 .row small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
-#panel{position:fixed;z-index:2;right:max(4vw,16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:min(420px,calc(100vw - 32px));border-radius:20px;overflow:auto;transform:translateX(calc(100% + 40px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s;overscroll-behavior:contain}
-#panel.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
-.n:focus{outline:none}
-.n:focus-visible .ring{opacity:.6}
+#panel{position:fixed;z-index:2;right:max(4vw,16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:min(420px,calc(100vw - 32px));border-radius:20px;overflow:auto;transform:translateX(calc(100% + 40px));visibility:hidden;transition:transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s .55s;overscroll-behavior:contain}
+#panel.open{transform:none;visibility:visible;transition:transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .hero{position:relative;height:230px;overflow:hidden;border-radius:20px 20px 0 0}
 .hero svg,.hero img{position:absolute;inset:0;width:100%;height:100%}
 .hero img{object-fit:cover;object-position:center 45%}
 .hero.photo{height:280px}
-.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:60px;background:linear-gradient(transparent,rgba(30,20,40,.9))}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:60px;background:linear-gradient(transparent,rgba(24,16,34,.9))}
 .body{padding:20px 24px 26px}
 .close{position:sticky;top:12px;float:right;margin:12px 12px -48px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(18,12,24,.6);color:var(--ink);font:20px/1 Roboto,sans-serif;cursor:pointer}
 .close:hover{background:rgba(18,12,24,.9)}
 #panel h2{margin:0;font-size:34px;font-weight:300;letter-spacing:-.02em;line-height:1.1}
 .k{color:var(--mute);font-size:14px;margin-top:6px}
+.divein{margin-top:16px;font:500 14px Roboto,system-ui,sans-serif;border:0;border-radius:999px;padding:0 18px;min-height:40px;background:var(--ink);color:var(--bg);cursor:pointer}
+.divein:hover{background:#fff}
 .story{font-size:17px;margin:18px 0 0}
 .story p{margin:0 0 14px}
 .go{display:inline-flex;align-items:center;gap:6px;font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:0 10px 1px;cursor:pointer;vertical-align:baseline}
@@ -66,58 +72,65 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 .visit{display:inline-block;margin-top:16px;color:var(--acc);text-decoration:none;font-size:15px}
 .visit:hover{text-decoration:underline}
 .credit{font-size:12px;color:var(--mute);margin-top:18px}
-.hint{position:fixed;right:max(4vw,16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);font-size:13px;color:var(--mute);transition:opacity .4s}
-svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
-.hull{transition:opacity .4s}
-.hull path{stroke-width:1px;stroke-opacity:.35;fill-opacity:.09}
-.hull text{font-size:13px;font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-.e{fill:none;stroke:#fff;transition:opacity .3s}
-.n{cursor:pointer;transition:opacity .3s}
-.n .halo{opacity:.16}
-.n .ring{fill:none;stroke:#fff;stroke-width:1.5px;opacity:0}
-.n text{pointer-events:all;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
-.n.hit .halo,.n.on .halo{opacity:.4}
-.n.sel .ring{opacity:.9}
-.n.sel text{font-weight:500}
-.dim{opacity:.13}
-.el{font-size:12px;fill:var(--mute);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-.spark{fill:#fff;transition:opacity .3s}
-.n .orbit{fill:none;stroke:#fff;stroke-opacity:.45;stroke-dasharray:2 3}
-.n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
-.n.kid text{font-size:12px;fill:#ddd3e6;opacity:0;transition:opacity .3s}
-.n.kid.lbl text,#map.deep .n.kid text{opacity:1}
-.n.kid .halo{opacity:.1}
-.n.kid.lbl .halo{opacity:.2}
-.n.new{animation:pop .6s ease-out}
-@keyframes pop{from{opacity:0}to{opacity:1}}
-.hull.coll path{fill-opacity:.035;stroke-opacity:.18;stroke-dasharray:2 4}
-.hull.coll.open path{fill-opacity:.06;stroke-opacity:.35;stroke-dasharray:3 4}
-.ek{stroke-dasharray:1 3}
 .crumb{background:none;border:0;color:var(--mute);font:14px Roboto,system-ui,sans-serif;padding:0;margin:0 0 10px;cursor:pointer}
 .crumb:hover{color:var(--ink)}
-#panel .row small{margin-top:1px}
+.hint{position:fixed;left:max(4vw,16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);font-size:13px;color:var(--mute);transition:opacity .4s;animation:fade 1.5s 3s backwards}
+/* sky objects */
+svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
+.glow{transition:opacity .7s}
+.glow text{font-size:17px;font-weight:300;text-anchor:middle;opacity:.9}
+#map.focused .glow{opacity:0}
+.ringE{fill:none;stroke:#fff;stroke-opacity:.2;stroke-dasharray:2 9;stroke-linecap:round;animation:march 30s linear infinite}
+.ringG{transition:opacity .8s}
+@keyframes march{to{stroke-dashoffset:-330}}
+.e{fill:none;stroke:currentColor;stroke-linecap:round;stroke-dasharray:1.01 1;animation:draw var(--dur,.6s) ease-out var(--del,0s) backwards;transition:opacity .35s,stroke-opacity .35s}
+.e.st{stroke-dasharray:.016 .016;animation-name:fade}
+.e.lit{stroke-opacity:.9}
+@keyframes draw{from{stroke-dashoffset:1.01}}
+@keyframes fade{from{opacity:0}}
+.spark{fill:#fff;transition:opacity .3s}
+.n{cursor:pointer;transition:opacity .4s}
+.n:focus{outline:none}
+.n .hitc{fill:transparent}
+.n .halo{pointer-events:none;transform-box:fill-box;transform-origin:center;transition:transform .4s cubic-bezier(.2,.8,.2,1);animation:tw var(--tw,6s) ease-in-out var(--td,0s) infinite}
+@keyframes tw{50%{opacity:.55}}
+.n.on .halo,.n.hit .halo,.n.sel .halo{transform:scale(1.55)}
+.n .pip{fill:#fff;opacity:.9;pointer-events:none}
+.n .ring{fill:none;stroke:#fff;stroke-width:1.2px;opacity:0;transition:opacity .3s}
+.n.sel .ring,.n:focus-visible .ring{opacity:.9}
+.n .orbit{fill:none;stroke:#fff;stroke-opacity:.5;stroke-dasharray:2 3.2;transform-box:fill-box;transform-origin:center;animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.n text{pointer-events:all;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.n.sel text{font-weight:500}
+.n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
+.n.kid text{font-size:14px;fill:#ddd3e6;opacity:0;transition:opacity .35s}
+.n.kid.lbl text,#map.deep .n.kid text{opacity:1}
+.n.kid .core{transform-box:fill-box;transform-origin:center;transition:transform .4s}
+.n.kid.lbl .core{transform:scale(1.5)}
+.intro .n{animation:fade .9s ease-out calc(var(--i)*55ms + .25s) backwards}
+.dim{opacity:.1}
+.el{font-size:12px;fill:#d9cfe3;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;animation:fade .5s .25s backwards}
 @media(max-width:700px){
-  .top{flex-direction:column;align-items:stretch;gap:12px}.side{width:100%}#res{max-height:34vh}.hint{display:none}
-  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:72svh;border-radius:20px 20px 0 0;transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .top{flex-direction:column;align-items:stretch;gap:10px}.side{width:100%}#res{max-height:34vh}.hint{display:none}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48svh;border-radius:20px 20px 0 0;transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom,0px)}
   .hero{height:190px}
 }
-@media(hover:none){.hint{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
 </head>
 <body>
-<svg id="map" aria-label="Map of things Simon likes">
-  <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r=".9" fill="#fff" fill-opacity=".09"/></pattern></defs>
-</svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<svg id="map" class="intro" aria-label="A map of things Simon likes, drawn as a night sky"><defs></defs></svg>
 <div class="top">
-  <div class="name" id="home">Simon Horowitz</div>
+  <div><div class="name" id="home">Simon Horowitz</div><nav id="trail" aria-label="Where you are" hidden></nav></div>
   <div class="side">
     <form id="f" class="glass" role="search"><input id="q" type="search" autocomplete="off" aria-label="Search"><button id="go" type="submit">Search</button></form>
     <div id="res" class="glass" hidden></div>
   </div>
 </div>
 <aside id="panel" class="glass" aria-live="polite"></aside>
-<div class="hint" id="hint">Drag things together to regroup · scroll to zoom</div>
+<div class="hint" id="hint">Double-click anything to dive in · drag to rearrange · scroll to zoom</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
@@ -127,7 +140,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
    A thing with children:[...] is a collection: its items stay hidden until it's opened or a search finds them.
    Item: {id, label, by?, review?, facets?:[traits], links?, url?} */
 let things=[];
-try{const r=await fetch("map.json",{cache:"no-cache"});if(r.ok)things=await r.json()}catch(e){} // everything on the map lives in map.json (edit it at /edit)
+try{const r=await fetch("map.json",{cache:"no-cache"});if(r.ok)things=await r.json()}catch(e){} // everything on the map lives in map.json
 /* -------------------------------- */
 
 // Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link (tags separated by ;, status like reading or listening)
@@ -230,25 +243,49 @@ tops.forEach(p=>{
 kidsAll.forEach(n=>(n.links||[]).forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)kidDirect.push(mk(n,o,{d:true,w:3}))}));
 const deg=new Map(tops.map(n=>[n.id,0]));topLinks.forEach(l=>{deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)});
 const R=n=>n.lvl?2.6:5.5+Math.min(deg.get(n.id),4)*.9+(hasKids(n)?1.5:0);
-const edgeOp=l=>l.k?.18:.1+l.w*.07;
+const edgeOp=l=>l.k?.07:l.x?.55:l.source.lvl&&l.target.lvl?.08:.14+l.w*.07; // lines inside an open section stay faint until you point at something
 
 const openSet=new Set();
-let matched=null,sel=null,focusN=null,hover=null,dragging=false;
+let matched=null,sel=null,focus=null,trail=[],focusN=null,hover=null,dragging=false,ring=null,introDone=false;
+const anchor=()=>focus?(focus.lvl?focus.par:focus):null; // the thing the sky is centred on
+const rest=()=>sel||focus;
 const isOpen=k=>openSet.has(k.par);
 const big=k=>isOpen(k)||!!(matched&&matched.has(k.id));
-const activeLinks=()=>[...topLinks,...homeLinks.filter(l=>openSet.has(l.source)),...sibLinks.filter(l=>openSet.has(l.source.par)),...kidDirect.filter(l=>openSet.has(l.source.par)||(l.target.lvl&&openSet.has(l.target.par)))];
+const live=d=>d.lvl&&!big(d)?d.par:d; // the tiny stars under a closed section stand for the section itself
+// connections that only appear when you hover over something or dive into it
+function extraFor(n){
+  if(!n)return [];
+  if(!n.lvl)return pairs.filter(p=>!kept.has(p)&&(p.a===n||p.b===n)).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>mk(p.a,p.b,{s:p.s,d:p.d,w:Math.min(p.w,3),x:true}));
+  if(!isOpen(n))return [];
+  return n.par.kids.filter(k=>k!==n).map(k=>({k,s:shared(n,k)})).filter(o=>o.s.length).sort((a,b)=>b.s.length-a.s.length).slice(0,10).map(o=>mk(n,o.k,{s:o.s,w:Math.min(o.s.length,3),x:true}));
+}
+function activeLinks(){
+  const f=anchor(),out=[],seen=new Set();
+  const all=[...topLinks,...homeLinks.filter(l=>openSet.has(l.source)),...sibLinks.filter(l=>openSet.has(l.source.par)),...kidDirect.filter(l=>openSet.has(l.source.par)||(l.target.lvl&&openSet.has(l.target.par))),
+    ...extraFor(f),...(focus&&focus.lvl?extraFor(focus):[]),...(sel&&sel!==f&&sel!==focus?extraFor(sel):[]),...(hover&&hover!==f&&hover!==focus&&hover!==sel?extraFor(hover):[])];
+  for(const l of all){const k=[l.source.id,l.target.id].sort().join('|');if(!seen.has(k)){seen.add(k);out.push(l)}}
+  return out;
+}
 let act=[];
 
-const svg=d3.select('#map');
-const bg=svg.append('rect').attr('x',-6000).attr('y',-6000).attr('width',12000).attr('height',12000).attr('fill','url(#dots)');
+const svg=d3.select('#map'),defs=svg.select('defs');
+[...PAL,WHITE].forEach((c,i)=>{ // a soft halo and a wide nebula in every star colour
+  const stops=(id,list)=>{const gr=defs.append('radialGradient').attr('id',id);list.forEach(([o,a])=>gr.append('stop').attr('offset',o).attr('stop-color',c).attr('stop-opacity',a))};
+  stops('h'+i,[[0,.8],[.28,.24],[1,0]]);stops('n'+i,[[0,.2],[.55,.08],[1,0]]);
+});
+const ci=c=>{const i=PAL.indexOf(c);return i<0?PAL.length:i};
 const g=svg.append('g');
-const hullG=g.append('g'),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
+const glowG=g.append('g'),ringG=g.append('g').attr('class','ringG').attr('opacity',0),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
+const ringN=ringG.append('ellipse'),ringE=ringG.append('ellipse').attr('class','ringE');
 let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle');
-const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label);
-N.append('circle').attr('class','halo').attr('r',d=>R(d)+(d.lvl?5:12));
+const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label)
+  .style('--tw',d=>(4+(d.seed*7%5)).toFixed(1)+'s').style('--td',d=>(-(d.seed*3%6)).toFixed(1)+'s');
+N.append('circle').attr('class','halo').attr('r',d=>d.lvl?6.5:R(d)+20);
+N.append('circle').attr('class','hitc').attr('r',d=>d.lvl?7:R(d)+8);
 N.filter(hasKids).append('circle').attr('class','orbit').attr('r',d=>R(d)+6.5);
 N.append('circle').attr('class','ring').attr('r',d=>R(d)+5);
 N.append('circle').attr('class','core').attr('r',R);
+N.filter(d=>!d.lvl).append('circle').attr('class','pip').attr('r',d=>R(d)*.42);
 {const t=N.append('text').attr('x',d=>R(d)+(hasKids(d)?12:d.lvl?6:9)).attr('y',d=>d.lvl?3.5:5);
  t.append('tspan').text(d=>d.label);t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);}
 
@@ -257,31 +294,39 @@ size();
 const narrow=()=>innerWidth<=700;
 
 /* ---------- layout: each neighbourhood is a ring; rings sit on a grid shaped like the screen ---------- */
-const CR=4.4; // spacing of the little spiral of items under a section
+const CR=4.4,SP=38,wx=()=>narrow()?1.1:1.45; // spacing of the small spiral under a section, and of the open one
 const cloudR=p=>CR*Math.sqrt(p.kids.length+.5);
 function layout(){
   const pw=(a,b)=>{const q=pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a));return q?q.w:0};
-  const chain=m=>{const rest=m.slice().sort((a,b)=>deg.get(b.id)-deg.get(a.id)),out=[rest.shift()];while(rest.length){const last=out[out.length-1];rest.sort((a,b)=>pw(last,b)-pw(last,a)||deg.get(b.id)-deg.get(a.id));out.push(rest.shift())}return out}; // neighbours on the ring are the most related, so lines stay short
+  const chain=m=>{const left=m.slice().sort((a,b)=>deg.get(b.id)-deg.get(a.id)),out=[left.shift()];while(left.length){const last=out[out.length-1];left.sort((a,b)=>pw(last,b)-pw(last,a)||deg.get(b.id)-deg.get(a.id));out.push(left.shift())}return out}; // neighbours on the ring are the most related, so lines stay short
   const groups=d3.groups(tops,n=>n.comm).map(([c,m])=>({c,m:chain(m)}));
   groups.forEach(G=>{const n=G.m.length;G.r=n===1?0:Math.max(78,n*58/Math.PI);G.w=2*G.r*1.3+150;G.h=2*G.r+90+d3.max(G.m,p=>hasKids(p)?2*cloudR(p)+24:0)});
   const W=innerWidth,H=innerHeight-(narrow()?170:110);
-  const cols=narrow()?1:Math.max(1,Math.min(groups.length,Math.ceil(Math.sqrt(groups.length*W/H))));
+  const cols=narrow()?1:Math.max(1,Math.min(groups.length,Math.round(Math.sqrt(groups.length*W/H*.6))));
   const rows=d3.range(Math.ceil(groups.length/cols)).map(r=>groups.slice(r*cols,r*cols+cols));
   const rowH=rows.map(r=>d3.max(r,G=>G.h)),totalH=d3.sum(rowH);
   let y=-totalH/2;
   rows.forEach((r,ri)=>{
     const tw=d3.sum(r,G=>G.w);let x=-tw/2;
-    r.forEach(G=>{G.cx=x+G.w/2;G.cy=y+rowH[ri]/2-14;x+=G.w;
+    r.forEach((G,gi)=>{G.cx=x+G.w/2;G.cy=y+rowH[ri]/2-14+(r.length>1?(gi%2?26:-26):0);x+=G.w; // a gentle stagger, so it reads as a sky rather than a table
       G.m.forEach((n,j)=>{const a=-Math.PI/2+(j+(G.m.length===2?.5:0))/G.m.length*2*Math.PI;n.bx=G.cx+Math.cos(a)*G.r*1.3;n.by=G.cy+Math.sin(a)*G.r})});
     y+=rowH[ri];
   });
   tops.forEach(n=>{if(!n.placed){n.tx=n.bx;n.ty=n.by}});
 }
 layout();
-function makeRoom(){ // an open section pushes its neighbours' resting spots outward
+// diving into something puts it at the centre: everything related to it takes a place on a ring around it, everything else drifts out to the distance
+function makeRoom(){
   tops.forEach(t=>{t.tx=t.placed?t.px:t.bx;t.ty=t.placed?t.py:t.by});
-  for(const p of openSet){const rc=110+38*Math.sqrt(p.kids.length+1.2)*1.6;
-    for(const t of tops){if(t===p)continue;const dx=t.tx-p.tx,dy=t.ty-p.ty,d=Math.hypot(dx,dy)||1;if(d<rc){t.tx=p.tx+dx/d*rc;t.ty=p.ty+dy/d*rc}}}
+  ring=null;const f=anchor();if(!f)return;
+  const n=f.kids.length,ix=n?SP*Math.sqrt(n+1.2)*wx()+60:0,iy=n?SP*Math.sqrt(n+1.2)+40:0,nw=narrow();
+  const rel=pairs.filter(p=>p.a===f||p.b===f).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>p.a===f?p.b:p.a);
+  const rx=Math.max(ix+(nw?50:130),(nw?125:190)+rel.length*(nw?6:20)),ry=Math.max(iy+(nw?90:80),(nw?170:140)+rel.length*14);
+  ring={rx,ry,rel};
+  rel.sort((a,b)=>Math.atan2(a.ty-f.y,a.tx-f.x)-Math.atan2(b.ty-f.y,b.tx-f.x)); // keep everyone on the side they came from
+  const on=new Set(rel);
+  rel.forEach((t,i)=>{const a=-Math.PI+(i+.5)/rel.length*2*Math.PI;t.tx=f.x+Math.cos(a)*rx;t.ty=f.y+Math.sin(a)*ry});
+  for(const t of tops){if(t===f||on.has(t))continue;let dx=t.tx-f.x,dy=t.ty-f.y;if(!dx&&!dy)dx=1;const s=Math.hypot(dx/rx,dy/ry);if(s<1.7){t.tx=f.x+dx/s*1.7;t.ty=f.y+dy/s*1.7}}
 }
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const t0=performance.now();
@@ -289,13 +334,13 @@ function ambient(alpha){
   if(!still){const t=(performance.now()-t0)/1000;for(const n of tops){n.vx+=Math.cos(t*.3+n.seed)*.012;n.vy+=Math.sin(t*.26+n.seed*1.3)*.012}}
   if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
-const SP=38;
-function nest(){ // items stay in a tidy spiral just beneath their section; an open section fans them out around itself
+const spot=k=>{const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);return [Math.cos(a)*r*wx(),Math.sin(a)*r]}; // where an item sits when its section is open
+function nest(){ // items rest in a small spiral beneath their section; an open section fans them out around itself
   for(const k of kidsAll){
     if(matched&&matched.has(k.id))continue;
-    const p=k.par,a=k.idx*2.39996;let tx,ty,s;
-    if(isOpen(k)){const r=SP*Math.sqrt(k.idx+1.2);tx=p.x+Math.cos(a+.8)*r*1.7;ty=p.y+Math.sin(a+.8)*r;s=.09}
-    else{const r=CR*Math.sqrt(k.idx+.5);tx=p.x+Math.cos(a)*r;ty=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r;s=.18}
+    const p=k.par;let tx,ty,s;
+    if(isOpen(k)){const o=spot(k);tx=p.x+o[0];ty=p.y+o[1];s=.09}
+    else{const a=k.idx*2.39996,r=CR*Math.sqrt(k.idx+.5);tx=p.x+Math.cos(a)*r;ty=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r;s=.18}
     k.vx+=(tx-k.x)*s;k.vy+=(ty-k.y)*s;
   }
 }
@@ -310,134 +355,166 @@ const sim=d3.forceSimulation(nodes)
   .force('collide',collide).force('nest',nest).force('ambient',ambient)
   .velocityDecay(.45).stop();
 const retarget=()=>{fX.x(fX.x());fY.y(fY.y())};
+function refreshEdges(){
+  act=activeLinks();
+  E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('pathLength',1).attr('class',d=>'e'+(d.k?' ek':'')+(d.d?' st':''))
+    .style('--del',(d,i)=>introDone?null:(1.2+i*.07).toFixed(2)+'s').style('--dur',introDone?null:'1.3s'));
+  E.attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.7:.8+d.w*.45);
+  S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6).attr('fill-opacity',0));
+  labels();colorNodes();render();
+}
 function refreshForces(heat=true){
-  act=activeLinks();makeRoom();retarget();
+  makeRoom();retarget();refreshEdges();
   chargeKid.strength(chargeKid.strength());collide.radius(collide.radius());
-  E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('class',d=>'e'+(d.k?' ek':'')).attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.7:.7+d.w*.45).attr('stroke-dasharray',d=>d.d?'4 4':null));
-  S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.5));
-  labels();colorNodes();
   if(heat)sim.alpha(Math.max(sim.alpha(),.5)).restart();
 }
-const labels=()=>N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover));
+function labels(){N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover))}
 
-// neighbourhood clouds, named by the trait their members share most; they follow the things as they move
-const line=d3.line().curve(d3.curveCatmullRomClosed.alpha(.6));
-function commName(m){const t={};m.forEach(n=>n.lf.forEach(f=>t[f]=(t[f]||0)+1));const b=Object.entries(t).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return b&&b[1]>=Math.max(2,Math.ceil(m.length/2))?cap(b[0]):''} // only a trait most of them share
-let comms=[];
+// each neighbourhood glows in its own colour and is named by the trait most of its members share
+function commName(m){const t={};m.forEach(n=>n.lf.forEach(f=>t[f]=(t[f]||0)+1));const b=Object.entries(t).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return b&&b[1]>=Math.max(2,Math.ceil(m.length/2))?cap(b[0]):''}
 function colorNodes(){
-  const size=d3.rollup(tops,v=>v.length,n=>n.comm);
-  tops.forEach(n=>n.c=size.get(n.comm)>1?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
-  N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>d.c);
-  E.attr('stroke',l=>!l.source.lvl&&!l.target.lvl&&l.source.comm===l.target.comm?l.source.c:'#fff');
+  const count=d3.rollup(tops,v=>v.length,n=>n.comm);
+  tops.forEach(n=>n.c=count.get(n.comm)>1?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
+  N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>`url(#h${ci(d.c)})`);
+  E.style('color',l=>l.source.c===l.target.c?l.source.c:'#fff');
 }
-function drawHulls(){
-  comms=d3.groups(tops,n=>n.comm).filter(([,m])=>m.length>1).map(([c,m])=>({m:[...m,...m.flatMap(p=>p.kids)],label:commName(m),c:commColor(c),key:'c'+c,pad:26}));
-  const colls=tops.filter(hasKids).map(p=>({m:[p,...p.kids],label:'',c:p.c,key:'p:'+p.id,pad:openSet.has(p)?22:9,coll:true,open:openSet.has(p),p}));
-  hullG.selectAll('g').data([...comms,...colls],d=>d.key).join(en=>{const x=en.append('g');x.append('path');x.append('text');return x})
-   .attr('class',d=>'hull'+(d.coll?' coll':'')+(d.open?' open':''))
-   .each(function(c){
-    const pts=[];c.m.forEach(n=>{const r=(n.lvl?3:R(n))+c.pad;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;pts.push([n.x+Math.cos(a)*r,n.y+Math.sin(a)*r])}});
-    const hull=d3.polygonHull(pts),s=d3.select(this);
-    s.select('path').attr('d',line(hull)).attr('fill',c.c).attr('stroke',c.c);
-    s.select('text').text(c.label).attr('x',d3.mean(c.m.filter(n=>!n.lvl),n=>n.x)).attr('y',d3.min(hull,p=>p[1])-9).attr('text-anchor','middle').attr('fill',c.c);
-  });
+function drawGlows(){
+  const data=d3.groups(tops,n=>n.comm).filter(([,m])=>m.length>1).map(([c,m])=>{
+    const all=[...m,...m.flatMap(p=>p.kids.filter(k=>!big(k)))],x0=d3.min(all,n=>n.x),x1=d3.max(all,n=>n.x),y0=d3.min(all,n=>n.y),y1=d3.max(all,n=>n.y);
+    return {comm:c,ci:c%PAL.length,label:commName(m),cx:(x0+x1)/2+40,cy:(y0+y1)/2,rx:(x1-x0)/2+170,ry:(y1-y0)/2+130,lx:(x0+x1)/2,top:y0}});
+  glowG.selectAll('g').data(data,d=>d.comm).join(en=>{const x=en.append('g').attr('class','glow');x.append('ellipse');x.append('text');return x})
+    .each(function(d){const s=d3.select(this);s.select('ellipse').attr('cx',d.cx).attr('cy',d.cy).attr('rx',d.rx).attr('ry',d.ry).attr('fill',`url(#n${d.ci})`);s.select('text').text(d.label).attr('x',d.lx).attr('y',d.top-38).attr('fill',PAL[d.ci])});
   applyHullDim();
 }
 let hullDim=()=>false;
-const applyHullDim=()=>hullG.selectAll('g').classed('dim',hullDim);
+const applyHullDim=()=>glowG.selectAll('g').classed('dim',hullDim);
 const curve=d=>{const s=d.source,t=d.target,mx=(s.x+t.x)/2,my=(s.y+t.y)/2,dx=t.x-s.x,dy=t.y-s.y;return [mx-dy*.12,my+dx*.12]};
 let frame=0;
 function render(){
   E.attr('d',d=>{const[cx,cy]=curve(d);return `M${d.source.x},${d.source.y}Q${cx},${cy} ${d.target.x},${d.target.y}`});
   N.attr('transform',d=>`translate(${d.x},${d.y})`);
-  if(!still){const t=(performance.now()-t0)/1000;S.each(function(d){const u=(t*.12+d.off)%1,[cx,cy]=curve(d),a=(1-u)*(1-u),b=2*(1-u)*u,c=u*u;this.setAttribute('cx',a*d.source.x+b*cx+c*d.target.x);this.setAttribute('cy',a*d.source.y+b*cy+c*d.target.y);this.setAttribute('fill-opacity',Math.sin(u*Math.PI)*.8)})}
-  if(++frame%3===0)drawHulls();
+  if(!still){const t=(performance.now()-t0)/1000;S.each(function(d){const u=(t*.14+d.off)%1,[cx,cy]=curve(d),a=(1-u)*(1-u),b=2*(1-u)*u,c=u*u;this.setAttribute('cx',a*d.source.x+b*cx+c*d.target.x);this.setAttribute('cy',a*d.source.y+b*cy+c*d.target.y);this.setAttribute('fill-opacity',Math.sin(u*Math.PI)*.9)})}
+  if(++frame%3===0)drawGlows();
+  const f=anchor();if(f&&ring){ringE.attr('cx',f.x).attr('cy',f.y).attr('rx',ring.rx).attr('ry',ring.ry);ringN.attr('cx',f.x).attr('cy',f.y).attr('rx',ring.rx*1.25).attr('ry',ring.ry*1.25).attr('fill',`url(#n${ci(f.c)})`)}
   if(focusN)drawEdgeLabels(focusN);
 }
-// start everything at its resting spot, already tidy
+// start everything at its resting spot, already tidy, and let it appear from the middle outwards
 tops.forEach(n=>{n.x=n.tx+(Math.random()-.5)*4;n.y=n.ty+(Math.random()-.5)*4});
 kidsAll.forEach(k=>{const p=k.par,a=k.idx*2.39996,r=CR*Math.sqrt(k.idx+.5);k.x=p.x+Math.cos(a)*r;k.y=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r});
-refreshForces(false);
+{const order=tops.slice().sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));order.forEach((n,i)=>n.io=i);N.style('--i',d=>d.lvl?d.par.io+9:d.io)}
+refreshForces(false);introDone=true;
 for(let i=0;i<220;i++)sim.tick();
-drawHulls();render();
+drawGlows();render();
 sim.on('tick',render).alphaTarget(still?0:.008).restart();
+setTimeout(()=>svg.classed('intro',false),5000);
 
 /* ---------- camera ---------- */
 let tf=d3.zoomIdentity,touched=false;
-const zoom=d3.zoom().scaleExtent([.3,5]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);bg.attr('transform',`translate(${tf.x*.4},${tf.y*.4})`);svg.classed('deep',tf.k>=1.9);if(e.sourceEvent)touched=true});
+const zoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{tf=e.transform;g.attr('transform',tf);svg.classed('deep',tf.k>=1.9);if(e.sourceEvent)touched=true;if(still)drawSky(0)});
 svg.call(zoom).on('dblclick.zoom',null);
-function fit(ms,list=nodes){
+function fit(ms,list=nodes,intro){
   const pad=narrow()?40:120,xs=list.map(n=>n.x),ys=list.map(n=>n.y);
-  const x0=d3.min(xs)-40,x1=d3.max(xs)+(narrow()?150:170),y0=d3.min(ys)-40,y1=d3.max(ys)+30; // labels sit to the right of their dots
+  const x0=d3.min(xs)-40,x1=d3.max(xs)+(narrow()?150:170),y0=d3.min(ys)-60,y1=d3.max(ys)+30; // labels sit to the right of their stars
   const top=narrow()?150:96,availH=innerHeight-top-24,availW=innerWidth-pad;
   let k=Math.min(availW/(x1-x0),availH/(y1-y0));
   if(narrow()&&list===nodes)k=Math.min(1.05,availW/(x1-x0)); // phone: fill the width and scroll down through the rest
   k=Math.max(.3,Math.min(1.3,k));
   const cx=(x0+x1)/2,fitsH=(y1-y0)*k<=availH,cy=fitsH?(y0+y1)/2:y0+availH/2/k;
   const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2-12).scale(k);
-  ms?svg.transition().duration(ms).call(zoom.transform,t):svg.call(zoom.transform,t);
+  if(intro&&!still){svg.call(zoom.transform,d3.zoomIdentity.translate(t.x*.78,t.y*.78).scale(t.k*.78));svg.transition().duration(2600).ease(d3.easeCubicOut).call(zoom.transform,t)} // drift in on arrival
+  else ms?svg.transition().duration(ms).ease(d3.easeCubicInOut).call(zoom.transform,t):svg.call(zoom.transform,t);
 }
-fit(0);requestAnimationFrame(()=>svg.classed('ready',true));
-function frameNode(n){ // bring a node (and its open section) into the open part of the screen beside the panel
-  const grp=hasKids(n)?[n,...n.kids]:[n],cx=d3.mean(grp,d=>d.x),cy=d3.mean(grp,d=>d.y);
-  const span=hasKids(n)?Math.max(d3.max(grp,d=>d.x)-d3.min(grp,d=>d.x),d3.max(grp,d=>d.y)-d3.min(grp,d=>d.y))+260:0;
-  const room=narrow()?innerWidth:innerWidth-460;
-  const k=span?Math.max(.5,Math.min(1.4,room/span,(innerHeight*(narrow()?.45:.8))/span)):Math.max(tf.k,1.15);
-  const ox=narrow()?0:-(Math.min(420,innerWidth-32)+40)/2,oy=narrow()?-innerHeight*.28:20;
-  svg.transition().duration(800).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(ox-cx*k,oy-cy*k).scale(k));
+function frameFocus(){ // fly to whatever the sky is centred on, leaving room for its card
+  const n=focus,f=anchor();if(!n)return;
+  const wide=!narrow(),room=wide?innerWidth-480:innerWidth,ox=wide?-240:0,availH=wide?innerHeight-130:innerHeight*.3,oy=wide?34:-innerHeight*.14;
+  let k,cx,cy;
+  if(n.lvl){const o=spot(n);cx=f.x+o[0]+(wide?50:30);cy=f.y+o[1];k=1.2}
+  else{k=Math.max(.3,Math.min(1.5,room/(2*ring.rx+(wide?280:150)),availH/(2*ring.ry+70)));cx=f.x+(wide?60:35);cy=f.y}
+  svg.transition().duration(1200).ease(d3.easeCubicInOut).call(zoom.transform,d3.zoomIdentity.translate(ox-cx*k,oy-cy*k).scale(k));
 }
-let rt;addEventListener('resize',()=>{size();clearTimeout(rt);rt=setTimeout(()=>{layout();refreshForces();if(sel)frameNode(sel);else if(!touched)setTimeout(()=>fit(500),600)},200)});
+let rv;
+function reveal(n){ // slide the map so a selected star isn't hidden behind its card
+  const x=tf.applyX(n.x)+innerWidth/2,y=tf.applyY(n.y)+innerHeight/2;let dx=0,dy=0;
+  if(narrow()){const lim=innerHeight*.36;if(y>lim)dy=lim-y}else{const lim=innerWidth-620;if(x>lim)dx=lim-x}
+  if(dx||dy)svg.transition().duration(600).ease(d3.easeCubicInOut).call(zoom.translateBy,dx/tf.k,dy/tf.k);
+}
+let rt;addEventListener('resize',()=>{size();skySize();clearTimeout(rt);rt=setTimeout(()=>{layout();refreshForces();if(focus)frameFocus();else if(!touched)setTimeout(()=>fit(500),600)},200)});
+
+/* ---------- sky: a drifting starfield behind everything, with depth as you pan and zoom ---------- */
+const sky=document.getElementById('sky'),sx=sky.getContext('2d');let stars=[],shot=null,nextShot=4;
+function skySize(){
+  const d=Math.min(devicePixelRatio||1,2);sky.width=innerWidth*d;sky.height=innerHeight*d;sx.setTransform(d,0,0,d,0,0);
+  stars=d3.range(Math.round(innerWidth*innerHeight/4200)).map(()=>({x:Math.random(),y:Math.random(),z:Math.random()**2.2,p:Math.random()*6.28,c:['#fff','#fff','#fff','#ffd9e0','#cfe0ff','#fff3c9'][Math.random()*6|0]}));
+}
+function drawSky(ms){
+  const t=ms/1000,W=innerWidth,H=innerHeight;sx.clearRect(0,0,W,H);
+  for(const s of stars){
+    const par=.03+s.z*.25,zz=1+(tf.k-1)*s.z*.3;
+    let x=((s.x*W+tf.x*par-W/2)*zz+W/2)%W,y=((s.y*H+tf.y*par-H/2)*zz+H/2)%H;if(x<0)x+=W;if(y<0)y+=H;
+    sx.globalAlpha=(.18+s.z*.75)*(still?1:.62+.38*Math.sin(t*(.5+s.z*1.6)+s.p));sx.fillStyle=s.c;sx.beginPath();sx.arc(x,y,.45+s.z*1.15,0,6.283);sx.fill();
+  }
+  if(still)return;
+  if(!shot&&t>nextShot){const a=.45+Math.random()*.5;shot={x:Math.random()*W*.75,y:Math.random()*H*.35,vx:Math.cos(a)*950,vy:Math.sin(a)*950,t0:t}}
+  if(shot){const u=t-shot.t0;if(u>.8){shot=null;nextShot=t+9+Math.random()*14}else{
+    const x=shot.x+shot.vx*u,y=shot.y+shot.vy*u,x2=x-shot.vx*.13,y2=y-shot.vy*.13,gr=sx.createLinearGradient(x,y,x2,y2);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    sx.globalAlpha=Math.sin(u/.8*Math.PI);sx.strokeStyle=gr;sx.lineWidth=1.5;sx.lineCap='round';sx.beginPath();sx.moveTo(x,y);sx.lineTo(x2,y2);sx.stroke()}}
+  requestAnimationFrame(drawSky);
+}
+skySize();fit(0,nodes,true);requestAnimationFrame(drawSky);requestAnimationFrame(()=>svg.classed('ready',true));
 
 /* ---------- interaction ---------- */
 const nb=n=>act.filter(l=>l.source===n||l.target===n);
 const other=(l,n)=>l.source===n?l.target:l.source;
 function drawEdgeLabels(n){
-  elG.selectAll('text').data(nb(n).filter(l=>!l.k)).join('text').attr('class','el').text(d=>d.d?'story':d.s.join(' · '))
+  elG.selectAll('text').data(nb(n).filter(l=>!l.k&&(l.d||l.s.length>=(n.lvl?2:1))),d=>d.key).join('text').attr('class','el').text(d=>d.s.length?d.s.slice(0,3).join(' · '):'story')
     .attr('x',d=>{const[cx]=curve(d);return (d.source.x+2*cx+d.target.x)/4}).attr('y',d=>{const[,cy]=curve(d);return (d.source.y+2*cy+d.target.y)/4});
 }
-function spotlight(n){ // n = node to focus, or null to restore
+function spotlight(n){ // light up one thing and everything tied to it; null restores the whole sky
   focusN=n;
-  if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false);S.classed('dim',false);hullDim=()=>false;applyHullDim();return}
+  if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false).classed('lit',false);S.classed('dim',false);hullDim=()=>false;applyHullDim();return}
   const near=new Set([n,...nb(n).map(l=>other(l,n))]);
   if(hasKids(n))n.kids.forEach(k=>near.add(k));
-  if(n.lvl){near.add(n.par);if(isOpen(n))n.par.kids.forEach(k=>near.add(k))}
+  if(n.lvl)near.add(n.par);
+  const f=anchor();if(f&&f!==n){near.add(f);if(sel!==n&&!n.lvl)f.kids.forEach(k=>near.add(k))}
   const lit=l=>near.has(l.source)&&near.has(l.target),home=n.lvl?n.par:n;
-  N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l));S.classed('dim',l=>!lit(l));
-  hullDim=d=>!(d.coll&&d.p===home);applyHullDim();drawEdgeLabels(n);
+  N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l)).classed('lit',l=>!l.k&&(l.source===n||l.target===n));S.classed('dim',l=>!lit(l));
+  hullDim=d=>d.comm!==home.comm;applyHullDim();drawEdgeLabels(n);
 }
 const drag=d3.drag()
   .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.15).restart();d.fx=d.x;d.fy=d.y})
   .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
   .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.008);
-    if(!d.lvl){d.placed=true;d.px=d.x;d.py=d.y;regroup(d);makeRoom();retarget();colorNodes()} // it stays where you drop it, and joins the neighbourhood it lands in
-    if(d!==sel){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y}});
+    if(!d.lvl&&!focus){d.placed=true;d.px=d.x;d.py=d.y;regroup(d);makeRoom();retarget();colorNodes()} // it stays where you drop it, and joins the neighbourhood it lands in
+    if(d!==anchor()){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y;makeRoom();retarget()}});
 function regroup(d){
   const cents=d3.groups(tops.filter(n=>n!==d),n=>n.comm).map(([c,m])=>({c,x:d3.mean(m,n=>n.x),y:d3.mean(m,n=>n.y),r:m.length>1?d3.max(m,n=>Math.hypot(n.x-d3.mean(m,q=>q.x),n.y-d3.mean(m,q=>q.y))):0}));
   const near=cents.map(c=>({...c,dist:Math.hypot(d.x-c.x,d.y-c.y)})).sort((a,b)=>a.dist-b.dist)[0];
   if(near&&near.dist<near.r+120)d.comm=near.c;else d.comm=commCount++;
 }
-N.on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse'||dragging)return;hover=d;labels();if(!matched)spotlight(d)})
- .on('pointerleave',e=>{if(e.pointerType!=='mouse'||dragging)return;hover=null;labels();if(!matched)spotlight(sel)})
- .on('click',(e,d)=>{e.stopPropagation();open(d)})
- .on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(d)}})
+let lastTap=[null,0];
+const twice=n=>{const now=performance.now(),hit=lastTap[0]===n&&now-lastTap[1]<420;lastTap=hit?[null,0]:[n,now];return hit}; // a double click or a double tap
+N.on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse'||dragging)return;hover=live(d);refreshEdges();if(!matched)spotlight(hover)})
+ .on('pointerleave',e=>{if(e.pointerType!=='mouse'||dragging)return;hover=null;refreshEdges();if(!matched)spotlight(rest())})
+ .on('click',(e,d)=>{e.stopPropagation();const n=live(d);twice(n)?dive(n):select(n)})
+ .on('keydown',(e,d)=>{if(e.key==='Enter'){e.preventDefault();dive(d)}else if(e.key===' '){e.preventDefault();select(d)}})
  .call(drag);
 
-const collOf=n=>n?(n.lvl?n.par:hasKids(n)?n:null):null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dot=n=>`<i style="background:${n.c}"></i>`;
+const dot=n=>`<i style="background:${n.c};color:${n.c}"></i>`;
 const pill=n=>`<button type="button" class="go" data-id="${esc(n.id)}">${dot(n)}${esc(n.label)}</button>`;
 const storyHTML=p=>esc(p).replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.has(id)?pill(byId.get(id)):m);
 const firstLine=s=>{s=String(s||'');const m=s.match(/^.*?[.!?](\s|$)/);return (m?m[0]:s).trim()};
-const panel=document.getElementById('panel'),hint=document.getElementById('hint'),res=document.getElementById('res');
+const panel=document.getElementById('panel'),hint=document.getElementById('hint'),res=document.getElementById('res'),trailEl=document.getElementById('trail');
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
-  const rel=[...new Set([...topLinks,...sibLinks,...kidDirect].filter(l=>l.source===n||l.target===n).map(l=>other(l,n)))];
+  const rel=[...new Set([...(n.lvl?[]:pairs.filter(p=>p.a===n||p.b===n).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>p.a===n?p.b:p.a)),...[...sibLinks,...kidDirect].filter(l=>l.source===n||l.target===n).map(l=>other(l,n))])];
   const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
    +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
    +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}">`
    +(n.lvl?`<button type="button" class="crumb" data-id="${esc(n.par.id)}">← ${esc(n.par.label)}</button>`:'')
    +`<h2>${esc(n.label)}</h2><div class="k">${esc(kindLine||'')}</div>`
+   +(focus!==n?`<button type="button" class="divein" data-dive>Dive in</button>`:'')
    +(paras.length?`<div class="story">${paras.map(p=>'<p>'+storyHTML(p)+'</p>').join('')}</div>`:'')
    +(n.url&&/^https:\/\//.test(n.url)?`<a class="visit" href="${esc(n.url)}">Visit ${esc(n.url.replace(/^https:\/\/(www\.)?/,'').replace(/\/.*$/,''))} →</a>`:'')
    +(n.children?`<div class="sect"><h3>Inside</h3>${n.kids.length?n.kids.map(k=>`<button type="button" class="row" data-id="${esc(k.id)}">${dot(k)}<span><b>${esc(k.label)}</b>${k.by||k.review||k.note||k.status?`<small>${esc([k.status?cap(k.status)+' now':'',k.by,firstLine(k.review||k.note)].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join(''):'<p class="st">Nothing here yet.</p>'}</div>`:'')
@@ -445,24 +522,41 @@ function card(n){
    +(n.facets.length?`<div class="sect"><h3>Traits</h3><div class="chips">${n.facets.map(f=>`<button type="button" class="chip" data-f="${esc(f)}">${esc(cap(f))}</button>`).join('')}</div></div>`:'')
    +(n.art&&CREDIT[n.art]?`<div class="credit">${esc(CREDIT[n.art])}</div>`:'')+`</div>`;
 }
-function open(n){
-  if(sel&&sel!==n){sel.fx=null;sel.fy=null}
-  sel=n;openSet.clear();const c=collOf(n);if(c)openSet.add(c);
-  refreshForces();N.classed('sel',d=>d===n);
-  if(!n){panel.classList.remove('open');matched?paintHits():spotlight(null);hint.style.opacity=1;if(!matched)setTimeout(()=>fit(800),350);return} // closing goes back to the whole map
-  n.fx=n.x;n.fy=n.y; // hold it still while it's open
-  panel.innerHTML=card(n);panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;
-  matched?paintHits():spotlight(n);
-  setTimeout(()=>{frameNode(n);if(!matched)spotlight(n)},hasKids(n)?500:0); // let a collection unfold before framing it
+function select(n,stay){ // one click: show a thing's card and light up its connections, without rearranging anything
+  sel=n||null;clearTimeout(rv);N.classed('sel',d=>d===sel);refreshEdges();
+  if(!sel){panel.classList.remove('open');hint.style.opacity=focus?0:1}
+  else{panel.innerHTML=card(sel);panel.scrollTop=0;panel.classList.add('open');res.hidden=true;hint.style.opacity=0;if(!stay)rv=setTimeout(()=>reveal(sel),450)}
+  matched?paintHits():spotlight(rest());
 }
-svg.on('click',()=>{if(sel)open(null)});
+function dive(n,quiet){ // two clicks: re-centre the whole sky on a thing
+  n=n||null;clearTimeout(rv);
+  if(matched){matched=null;q.value='';res.hidden=true;N.classed('hit',false)}
+  const was=anchor();
+  if(!n)trail=[];
+  else{
+    if(n.lvl&&!trail.includes(n)){const i=trail.indexOf(n.par);trail=i>=0?trail.slice(0,i+1):[...trail,n.par]}
+    const i=trail.indexOf(n);trail=(i>=0?trail.slice(0,i+1):[...trail,n]).slice(-5);
+  }
+  focus=n;const f=anchor();
+  if(was&&was!==f)was.fx=was.fy=null;
+  if(f){f.fx=f.x;f.fy=f.y}
+  openSet.clear();if(f&&hasKids(f))openSet.add(f);
+  svg.classed('focused',!!f);ringG.attr('opacity',f?1:0);
+  trailEl.hidden=!trail.length;trailEl.innerHTML=trail.map((t,i)=>`<span>›</span><button type="button" data-i="${i}"${t===n?' aria-current="true"':''}>${esc(t.label)}</button>`).join('');
+  refreshForces();
+  if(n){select(n,true);frameFocus()}else{select(null);if(!quiet)setTimeout(()=>fit(1000),250)}
+}
+const back=()=>dive(trail[trail.length-2]||null);
+svg.on('click',()=>{if(twice(svg)){if(focus)back()}else if(sel)select(null)});
+trailEl.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)dive(trail[+b.dataset.i])});
 panel.addEventListener('click',e=>{
-  if(e.target.closest('.close'))return open(null);
-  const b=e.target.closest('[data-id]');if(b)return open(byId.get(b.dataset.id));
-  const f=e.target.closest('[data-f]');if(f){open(null);q.value=f.dataset.f;q.dispatchEvent(new Event('input'))}
+  if(e.target.closest('.close'))return select(null);
+  if(e.target.closest('[data-dive]'))return dive(sel);
+  const b=e.target.closest('[data-id]');if(b)return dive(byId.get(b.dataset.id));
+  const f=e.target.closest('[data-f]');if(f){dive(null,true);q.value=f.dataset.f;q.dispatchEvent(new Event('input'))}
 });
-document.getElementById('home').addEventListener('click',()=>{open(null);clearSearch();fit(700)});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(sel)open(sel.lvl?sel.par:null);else clearSearch()}});
+document.getElementById('home').addEventListener('click',()=>{clearSearch();dive(null)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(focus)back();else if(sel)select(null);else clearSearch()});
 
 /* ---------- search ---------- */
 const q=document.getElementById('q'),go=document.getElementById('go');
@@ -471,13 +565,13 @@ function paintHits(){
   const lit=new Set(matched);kidsAll.forEach(n=>{if(matched.has(n.id))lit.add(n.par.id)}); // a hit inside a collection keeps its collection lit
   const on=l=>lit.has(l.source.id)&&lit.has(l.target.id);
   N.classed('hit',d=>matched.has(d.id)).classed('dim',d=>!lit.has(d.id)).classed('on',false).classed('sel',d=>d===sel);
-  E.classed('dim',l=>!on(l));S.classed('dim',l=>!on(l));hullDim=d=>!(d.coll&&lit.has(d.p.id));applyHullDim();
+  E.classed('dim',l=>!on(l)).classed('lit',false);S.classed('dim',l=>!on(l));hullDim=()=>true;applyHullDim();
 }
 let ht;
 function highlight(ids){
   matched=ids?new Set(ids.filter(id=>byId.has(id))):null;
   refreshForces();
-  if(!matched){N.classed('hit',false);spotlight(sel);return}
+  if(!matched){N.classed('hit',false);spotlight(rest());return}
   paintHits();
   clearTimeout(ht);if(matched.size)ht=setTimeout(()=>{if(matched&&!sel)fit(700,nodes.filter(n=>matched.has(n.id)))},900); // bring the results into view
 }
@@ -486,7 +580,7 @@ function show(status,tie,rows){
   res.hidden=false;
   res.innerHTML='<div class="st">'+esc(status)+'</div>'+(tie?'<div class="tie">'+esc(tie)+'</div>':'')+rows.map(r=>{const n=byId.get(r.id),sub=[n.lvl?'In '+n.par.label:'',r.why].filter(Boolean).join(' · ');return '<button type="button" class="row" data-id="'+esc(r.id)+'">'+dot(n)+'<span><b>'+esc(n.label)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>'}).join('');
 }
-res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(byId.get(b.dataset.id))});
+res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)dive(byId.get(b.dataset.id))});
 const words=s=>String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[];
 const text=n=>[n.label,n.kind,n.by,n.status,n.note,n.review,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ');
 const literal=query=>{const terms=words(query);return nodes.filter(n=>terms.length&&terms.every(t=>words(text(n)).some(w=>w.startsWith(t)))).map(n=>({id:n.id}))};
@@ -494,7 +588,7 @@ let ctl=null;const samplePromise=window.claude?.use?window.claude.use('sample'):
 q.addEventListener('input',()=>{
   ctl?.abort();go.disabled=false;
   if(!q.value.trim())return clearSearch();
-  if(sel)open(null);
+  if(focus)dive(null,true);else if(sel)select(null);
   const r=literal(q.value);highlight(r.map(x=>x.id));
   show(r.length?r.length+' by name · press Search to look by meaning':'Press Search to look by meaning','',r);
 });
@@ -502,7 +596,7 @@ const catalog=()=>nodes.map(n=>({id:n.id,name:n.label,type:n.kind||null,in:n.lvl
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const query=q.value.trim();if(!query)return;
-  if(sel)open(null);
+  if(focus)dive(null,true);else if(sel)select(null);
   const sample=await samplePromise;
   if(!sample){const r=literal(query);highlight(r.map(x=>x.id));show(r.length?r.length+' by name (search by meaning is not available here)':'Nothing found by name','',r);return}
   ctl?.abort();ctl=new AbortController();go.disabled=true;
