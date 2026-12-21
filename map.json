@@ -18,11 +18,6 @@
    "I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].",
    "It\u2019s also where I met [[arielle]]."
   ],
-  "lens": {
-   "life": "work",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Education",
    "line": "Studied Business and Computer Science at Washington University in St. Louis for two years."
@@ -40,11 +35,6 @@
    "payments"
   ],
   "url": "https://bridge.xyz",
-  "lens": {
-   "life": "work",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Experience",
    "line": "Left WashU after sophomore year to join Bridge, the stablecoin infrastructure company now part of Stripe."
@@ -62,11 +52,6 @@
    "career"
   ],
   "url": "https://stripe.com",
-  "lens": {
-   "life": "work",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Experience",
    "line": "Work at Stripe on payments and financial infrastructure."
@@ -80,12 +65,7 @@
   "facets": [
    "recovery",
    "wellness"
-  ],
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  }
+  ]
  },
  {
   "id": "bouldering",
@@ -97,11 +77,6 @@
    "sport",
    "climbing"
   ],
-  "lens": {
-   "life": "personal",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Interests",
    "line": "Boulder regularly."
@@ -117,11 +92,6 @@
    "sport",
    "endurance"
   ],
-  "lens": {
-   "life": "personal",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Interests",
    "line": "Run for fitness."
@@ -137,11 +107,6 @@
    "games",
    "outdoors"
   ],
-  "lens": {
-   "life": "personal",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Interests",
    "line": "Play Spikeball."
@@ -157,12 +122,7 @@
    "puzzles",
    "new york"
   ],
-  "url": "https://www.nytimes.com/crosswords",
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  }
+  "url": "https://www.nytimes.com/crosswords"
  },
  {
   "id": "books",
@@ -175,11 +135,6 @@
   ],
   "childKind": "Book",
   "children": [],
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  },
   "resume": {
    "section": "Interests",
    "line": "Read widely, from investing and tech history to legal thrillers."
@@ -195,11 +150,6 @@
    "ideas",
    "progress"
   ],
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  },
   "resume": {
    "section": "Interests",
    "line": "Read Works in Progress, a magazine of essays on new and underrated ideas."
@@ -233,11 +183,7 @@
      "tech"
     ]
    }
-  ],
-  "lens": {
-   "life": "personal",
-   "truth": "fact"
-  }
+  ]
  },
  {
   "id": "teams",
@@ -269,12 +215,7 @@
      "football"
     ]
    }
-  ],
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  }
+  ]
  },
  {
   "id": "podcasts",
@@ -350,11 +291,6 @@
     ]
    }
   ],
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  },
   "resume": {
    "section": "Interests",
    "line": "Listen to shows on tech, markets, founders and money."
@@ -375,11 +311,7 @@
   "photo": "img/arielle.jpg",
   "story": [
    "My beautiful girlfriend of two and a half years. We met at [[washu]]."
-  ],
-  "lens": {
-   "life": "personal",
-   "truth": "fact"
-  }
+  ]
  },
  {
   "id": "birthright-excel",
@@ -392,11 +324,6 @@
    "community",
    "leadership"
   ],
-  "lens": {
-   "life": "work",
-   "flow": "production",
-   "truth": "fact"
-  },
   "resume": {
    "section": "Fellowships",
    "line": "Fellowship for young professionals, built around a summer internship in Israel."
@@ -445,11 +372,6 @@
    "health tech",
    "fitness"
   ],
-  "childKind": "Product",
-  "lens": {
-   "life": "personal",
-   "flow": "consumption",
-   "truth": "opinion"
-  }
+  "childKind": "Product"
  }
 ]

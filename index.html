@@ -245,10 +245,7 @@ tops.forEach(n=>n.hood=n.comm);
 // lenses: other ways to sort the same sky. Each thing says which side it sits on in map.json ("lens"); anything that fits neither side leaves the sky while that lens is on
 const LENSES=[
   {id:'default',label:'Default'},
-  {id:'resume',label:'Resume',resume:true,sections:['Experience','Education','Fellowships','Interests'],colors:['#8cc8ff','#b9a4ff','#f5d06f','#7fe3c8']},
-  {id:'personal-work',key:'life',label:'Personal vs work',sides:[['personal','Personal'],['work','Work']],colors:['#ff8fa3','#8cc8ff']},
-  {id:'consumption-production',key:'flow',label:'Consumption vs production',sides:[['consumption','Consumption'],['production','Production']],colors:['#ffb38a','#7fe3c8']},
-  {id:'facts-opinions',key:'truth',label:'Facts vs opinions',sides:[['fact','Facts'],['opinion','Opinions']],colors:['#8cc8ff','#f5d06f']}];
+  {id:'resume',label:'Resume',resume:true,sections:['Experience','Education','Fellowships','Interests'],colors:['#8cc8ff','#b9a4ff','#f5d06f','#7fe3c8']}];
 let lens=LENSES[0];
 const sideOf=n=>{const v=(n.lens||{})[lens.key];return lens.sides.findIndex(x=>x[0]===v)}; // 0 or 1, or -1 when it fits neither
 const lensName=c=>lens.sides[c][1];
