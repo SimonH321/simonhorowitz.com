@@ -17,7 +17,12 @@
   "story": [
    "I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].",
    "It\u2019s also where I met [[arielle]]."
-  ]
+  ],
+  "lens": {
+   "life": "work",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "bridge",
@@ -30,7 +35,12 @@
    "companies",
    "payments"
   ],
-  "url": "https://bridge.xyz"
+  "url": "https://bridge.xyz",
+  "lens": {
+   "life": "work",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "stripe",
@@ -43,7 +53,12 @@
    "companies",
    "career"
   ],
-  "url": "https://stripe.com"
+  "url": "https://stripe.com",
+  "lens": {
+   "life": "work",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "float",
@@ -53,7 +68,12 @@
   "facets": [
    "recovery",
    "wellness"
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "bouldering",
@@ -64,7 +84,12 @@
    "fitness",
    "sport",
    "climbing"
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "running",
@@ -75,7 +100,12 @@
    "fitness",
    "sport",
    "endurance"
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "spikeball",
@@ -86,7 +116,12 @@
    "sport",
    "games",
    "outdoors"
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "nyt-games",
@@ -98,7 +133,12 @@
    "puzzles",
    "new york"
   ],
-  "url": "https://www.nytimes.com/crosswords"
+  "url": "https://www.nytimes.com/crosswords",
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "books",
@@ -110,7 +150,12 @@
    "ideas"
   ],
   "childKind": "Book",
-  "children": []
+  "children": [],
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "works-in-progress",
@@ -121,7 +166,12 @@
    "reading",
    "ideas",
    "progress"
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "places",
@@ -151,7 +201,11 @@
      "tech"
     ]
    }
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "truth": "fact"
+  }
  },
  {
   "id": "teams",
@@ -183,7 +237,12 @@
      "football"
     ]
    }
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "podcasts",
@@ -258,7 +317,12 @@
      "b-the-psychology-of-money"
     ]
    }
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  },
  {
   "id": "arielle",
@@ -275,7 +339,11 @@
   "photo": "img/arielle.jpg",
   "story": [
    "My beautiful girlfriend of two and a half years. We met at [[washu]]."
-  ]
+  ],
+  "lens": {
+   "life": "personal",
+   "truth": "fact"
+  }
  },
  {
   "id": "birthright-excel",
@@ -287,7 +355,12 @@
    "career",
    "community",
    "leadership"
-  ]
+  ],
+  "lens": {
+   "life": "work",
+   "flow": "production",
+   "truth": "fact"
+  }
  },
  {
   "id": "products-i-like",
@@ -332,6 +405,11 @@
    "health tech",
    "fitness"
   ],
-  "childKind": "Product"
+  "childKind": "Product",
+  "lens": {
+   "life": "personal",
+   "flow": "consumption",
+   "truth": "opinion"
+  }
  }
 ]
