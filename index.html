@@ -551,7 +551,7 @@ function spotlight(n){ // light up one thing and everything tied to it; null res
   N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l)).classed('lit',l=>!l.k&&(l.source===n||l.target===n));S.classed('dim',l=>!lit(l));
   hullDim=d=>d.comm!==home.comm;applyHullDim();drawEdgeLabels(n);
 }
-const drag=d3.drag()
+const drag=d3.drag().filter(e=>!lens.resume&&!e.ctrlKey&&!e.button) // the resume stays put
   .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.15).restart();d.fx=d.x;d.fy=d.y})
   .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
   .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.008);
