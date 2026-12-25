@@ -16,7 +16,7 @@
   "art": "washu",
   "story": [
    "I attended WashU for two years, studying Business and Computer Science. I dropped out after sophomore year to join [[bridge]].",
-   "It\u2019s also where I met [[arielle]]."
+   "[[arielle]] and I met here."
   ],
   "resume": {
    "section": "Education",
@@ -40,7 +40,7 @@
    "line": "Product Manager, August 2024 to present. Left WashU after sophomore year to join; Bridge is now part of Stripe."
   },
   "story": [
-   "I\u2019ve been a Product Manager at Bridge since August 2024. I left [[washu]] after sophomore year to join, and Bridge is now part of [[stripe]]."
+   "Product Manager, August 2024 to present. Left [[washu]] after sophomore year to join. Bridge is now part of [[stripe]]."
   ]
  },
  {
@@ -78,11 +78,11 @@
   ],
   "resume": {
    "section": "Interests",
-   "line": "Climbing since spring 2026, now around V4."
+   "line": "First went climbing spring 2026. Around V4 now."
   },
   "story": [
-   "I first went climbing in spring 2026, when a coworker took me, and now I\u2019m super into it.",
-   "I started at Dogpatch Boulders in [[san-francisco]]. These days I climb around V4 at Bouldering Project Gowanus and Movement Gowanus in [[brooklyn]]."
+   "First went climbing spring 2026 when a coworker took me and am now super into it!",
+   "Started at Dogpatch Boulders in [[san-francisco]]. Now I climb around V4, at Bouldering Project Gowanus and Movement Gowanus in [[brooklyn]]."
   ]
  },
  {
@@ -140,7 +140,7 @@
   "children": [],
   "resume": {
    "section": "Interests",
-   "line": "Read widely, from investing and tech history to legal thrillers."
+   "line": "Investing, tech history, legal thrillers."
   }
  },
  {
@@ -155,7 +155,7 @@
   ],
   "resume": {
    "section": "Interests",
-   "line": "Read Works in Progress, a magazine of essays on new and underrated ideas."
+   "line": "Magazine of essays on new and underrated ideas."
   }
  },
  {
@@ -171,7 +171,7 @@
    {
     "id": "brooklyn",
     "label": "Brooklyn",
-    "note": "I grew up in Brooklyn, and I love it.",
+    "note": "Grew up in Brooklyn. Love it.",
     "facets": [
      "new york",
      "home"
@@ -183,7 +183,7 @@
    {
     "id": "san-francisco",
     "label": "San Francisco",
-    "note": "Where I was locked in on work the entire time. I wasn\u2019t 21 for most of it, my friends were all in college, and my family was on the other coast.",
+    "note": "Not much to say about San Francisco. I wasn\u2019t 21 for most of my time there, and all my friends were in college and family on another coast, so I was basically just locked in on work the entire time.",
     "facets": [
      "california",
      "tech"
@@ -302,7 +302,7 @@
   ],
   "resume": {
    "section": "Interests",
-   "line": "Listen to shows on tech, markets, founders and money."
+   "line": "Tech, markets, founders, money."
   }
  },
  {
@@ -335,7 +335,7 @@
   ],
   "resume": {
    "section": "Fellowships",
-   "line": "Fellowship for young professionals, built around a summer internship in Israel."
+   "line": "Fellowship with a summer internship in Israel."
   }
  },
  {

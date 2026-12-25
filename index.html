@@ -79,6 +79,10 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 #lenses button{flex:none;font:14px Roboto,system-ui,sans-serif;color:var(--mute);background:none;border:0;border-radius:999px;padding:0 16px;min-height:38px;cursor:pointer;white-space:nowrap;transition:background .3s,color .3s}
 #lenses button:hover{color:var(--ink)}
 #lenses button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#dl{display:none;position:fixed;z-index:1;right:max(4vw,16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 23px);align-items:center;gap:9px;min-height:42px;padding:0 8px 0 18px;border-radius:999px;font:14px Roboto,system-ui,sans-serif;color:#8a7d98;cursor:not-allowed}
+#dl span{font-size:13px;background:rgba(255,255,255,.08);border-radius:999px;padding:3px 10px}
+#map.resume~#dl{display:inline-flex}
+@media(max-width:700px){#dl{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}}
 .hint{position:fixed;left:0;right:0;text-align:center;pointer-events:none;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);font-size:13px;color:var(--mute);transition:opacity .4s;animation:fade 1.5s 3s backwards}
 /* sky objects */
 svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
@@ -147,6 +151,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 </div>
 <aside id="panel" class="glass" aria-live="polite"></aside>
 <nav id="lenses" class="glass" aria-label="Organize by"></nav>
+<button type="button" id="dl" class="glass" disabled>Download resume <span>todo</span></button>
 <div class="hint" id="hint">Double-click anything to dive in · drag to rearrange · scroll to zoom</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -506,13 +511,30 @@ function skySize(){
   const d=Math.min(devicePixelRatio||1,2);sky.width=innerWidth*d;sky.height=innerHeight*d;sx.setTransform(d,0,0,d,0,0);
   stars=d3.range(Math.round(innerWidth*innerHeight/4200)).map(()=>({x:Math.random(),y:Math.random(),z:Math.random()**2.2,p:Math.random()*6.28,c:['#fff','#fff','#fff','#ffd9e0','#cfe0ff','#fff3c9'][Math.random()*6|0]}));
 }
+// Orion, his favourite constellation, at its true shape: [degrees left/right, degrees up/down, size, colour, belt?]
+const ORION=[[88.79,7.41,2.3,'#ffc9a3'],[78.63,-8.2,2.5,'#cfe0ff'],[81.28,6.35,1.7,'#dbe6ff'],[86.94,-9.67,1.6,'#dbe6ff'],[83.78,9.93,1.1,'#fff'],
+  [83,-.3,2.1,'#e4ecff',1],[84.05,-1.2,2.3,'#e4ecff',1],[85.19,-1.94,2.1,'#e4ecff',1],
+  [83.85,-4.8,.9,'#fff'],[83.82,-5.39,1.1,'#ffd9e0'],[83.86,-5.91,1.1,'#fff']].map(([ra,dec,r,c,belt],i)=>({x:83.7-ra,y:-dec,r,c,belt,p:i*1.9}));
+const orion=()=>{const nw=innerWidth<=700,k=nw?11:17;return {k,x:(nw?innerWidth*.8:innerWidth-165)+tf.x*.04,y:innerHeight*(nw?.55:.6)+tf.y*.04}};
+function drawOrion(t){
+  const o=orion();
+  for(const s of ORION){
+    const x=o.x+s.x*o.k,y=o.y+s.y*o.k,tw=still?1:.86+.14*Math.sin(t*1.1+s.p),r=s.r*(o.k<17?.8:1),R=r*(s.belt?7:5);
+    const gr=sx.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,s.c);gr.addColorStop(1,'rgba(200,215,255,0)');
+    sx.globalAlpha=(s.belt?.42:.26)*tw;sx.fillStyle=gr;sx.beginPath();sx.arc(x,y,R,0,6.283);sx.fill();
+    sx.globalAlpha=tw;sx.fillStyle=s.c;sx.beginPath();sx.arc(x,y,r,0,6.283);sx.fill();
+  }
+}
 function drawSky(ms){
   const t=ms/1000,W=innerWidth,H=innerHeight;sx.clearRect(0,0,W,H);
+  const o=orion();
   for(const s of stars){
     const par=.03+s.z*.25,zz=1+(tf.k-1)*s.z*.3;
     let x=((s.x*W+tf.x*par-W/2)*zz+W/2)%W,y=((s.y*H+tf.y*par-H/2)*zz+H/2)%H;if(x<0)x+=W;if(y<0)y+=H;
-    sx.globalAlpha=(.18+s.z*.75)*(still?1:.62+.38*Math.sin(t*(.5+s.z*1.6)+s.p));sx.fillStyle=s.c;sx.beginPath();sx.arc(x,y,.45+s.z*1.15,0,6.283);sx.fill();
+    const near=Math.abs(x-o.x)<o.k*7&&Math.abs(y-o.y)<o.k*11.5; // quieter stars around Orion so its shape reads
+    sx.globalAlpha=(near?.16:.18+s.z*.75)*(still?1:.62+.38*Math.sin(t*(.5+s.z*1.6)+s.p));sx.fillStyle=s.c;sx.beginPath();sx.arc(x,y,.45+s.z*1.15,0,6.283);sx.fill();
   }
+  drawOrion(t);
   if(still)return;
   if(!shot&&t>nextShot){const a=.45+Math.random()*.5;shot={x:Math.random()*W*.75,y:Math.random()*H*.35,vx:Math.cos(a)*950,vy:Math.sin(a)*950,t0:t}}
   if(shot){const u=t-shot.t0;if(u>.8){shot=null;nextShot=t+9+Math.random()*14}else{
