@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Simon Horowitz</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/roboto-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* ask for the content straight away, all at once, while everything else loads */
+const DATA=Object.fromEntries(['map.json','contact.json','books.csv'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
 <style>
+@font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
+@font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(fonts/roboto-400.woff2) format("woff2")}
+@font-face{font-family:Roboto;font-weight:500;font-display:swap;src:url(fonts/roboto-500.woff2) format("woff2")}
 /* VOICE personal, luminous, a little cinematic
    IDEA a night sky that is one person's world: every thing he likes is a star, shared traits are the lines, and double-clicking a star re-centres the sky on it
    PICTURE the sky itself, full screen: drifting starfield, glowing neighbourhoods, connections that draw themselves in
@@ -18,12 +23,12 @@
 html,body{height:100%}
 body{margin:0;background:radial-gradient(1100px 760px at 18% 8%,#2c1a3b 0%,transparent 62%),radial-gradient(900px 700px at 88% 96%,#13233f 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow:hidden}
 #sky{position:fixed;inset:0;width:100%;height:100%}
-#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.2s}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity .35s}
 #map.ready{opacity:1}
 #map:active{cursor:grabbing}
 .top{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));pointer-events:none}
 .top>*{pointer-events:auto}
-.name{font-weight:300;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;cursor:pointer;animation:name 1.8s cubic-bezier(.2,.7,.2,1) backwards}
+.name{font-weight:300;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;cursor:pointer;animation:name .9s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes name{from{opacity:0;letter-spacing:.22em}}
 #trail{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;font-size:14px;color:var(--mute)}
 #trail button{background:none;border:0;padding:2px 0;color:var(--mute);font:inherit;cursor:pointer}
@@ -74,7 +79,7 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 .credit{font-size:12px;color:var(--mute);margin-top:18px}
 .crumb{background:none;border:0;color:var(--mute);font:14px Roboto,system-ui,sans-serif;padding:0;margin:0 0 10px;cursor:pointer}
 .crumb:hover{color:var(--ink)}
-#lenses{position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;gap:2px;padding:4px;border-radius:999px;max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none;animation:fade 1.2s 2.4s backwards}
+#lenses{position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;gap:2px;padding:4px;border-radius:999px;max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none;animation:fade .5s .2s backwards}
 #lenses::-webkit-scrollbar{display:none}
 #lenses button{flex:none;font:14px Roboto,system-ui,sans-serif;color:var(--mute);background:none;border:0;border-radius:999px;padding:0 16px;min-height:38px;cursor:pointer;white-space:nowrap;transition:background .3s,color .3s}
 #lenses button:hover{color:var(--ink)}
@@ -83,7 +88,7 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 #dl span{font-size:13px;background:rgba(255,255,255,.08);border-radius:999px;padding:3px 10px}
 #map.resume~#dl{display:inline-flex}
 @media(max-width:700px){#dl{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}}
-.hint{position:fixed;left:0;right:0;text-align:center;pointer-events:none;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);font-size:13px;color:var(--mute);transition:opacity .4s;animation:fade 1.5s 3s backwards}
+.hint{position:fixed;left:0;right:0;text-align:center;pointer-events:none;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);font-size:13px;color:var(--mute);transition:opacity .4s;animation:fade .8s 1.2s backwards}
 /* sky objects */
 svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .glow{transition:opacity .7s}
@@ -135,7 +140,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .n.kid.lbl text,#map.deep .n.kid text{opacity:1}
 .n.kid .core{transform-box:fill-box;transform-origin:center;transition:transform .4s}
 .n.kid.lbl .core{transform:scale(1.5)}
-.intro .n{animation:fade .9s ease-out calc(var(--i)*55ms + .25s) backwards}
+.intro .n{animation:fade .45s ease-out calc(var(--i)*18ms) backwards}
 .dim{opacity:.1}
 .el{font-size:12px;fill:#d9cfe3;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;animation:fade .5s .25s backwards}
 @media(max-width:700px){
@@ -162,7 +167,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 <button type="button" id="dl" class="glass" disabled>Download resume <span>todo</span></button>
 <div class="hint" id="hint">Double-click anything to dive in · drag to rearrange · scroll to zoom</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="d3.js"></script>
 <script>
 (async()=>{
 /* ---------- YOUR MAP ----------
@@ -170,16 +175,16 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
    A thing with children:[...] is a collection: its items stay hidden until it's opened or a search finds them.
    Item: {id, label, by?, review?, facets?:[traits], links?, url?} */
 let things=[];
-try{const r=await fetch("map.json",{cache:"no-cache"});if(r.ok)things=await r.json()}catch(e){} // everything on the map lives in map.json
+try{const t=await DATA["map.json"];if(t)things=JSON.parse(t)}catch(e){} // everything on the map lives in map.json
 // ways to reach him live in contact.json and only show in the Contact view; emails are kept in two halves so simple spam bots can't read them
 let contacts=[];
-try{const r=await fetch('contact.json',{cache:'no-cache'});if(r.ok)contacts=(await r.json()).map((c,i)=>{const at=c.mail?c.mail.join('@'):'';return {id:c.id,label:c.label,kind:'Contact',contact:{i,up:i%2===0,sub:at||c.handle,href:at?'mailto:'+at:c.url}}})}catch(e){}
+try{const t=await DATA['contact.json'];if(t)contacts=JSON.parse(t).map((c,i)=>{const at=c.mail?c.mail.join('@'):'';return {id:c.id,label:c.label,kind:'Contact',contact:{i,up:i%2===0,sub:at||c.handle,href:at?'mailto:'+at:c.url}}})}catch(e){}
 /* -------------------------------- */
 
 // Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link (tags separated by ;, status like reading or listening)
 const parseCSV=t=>{const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===',' ){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out};
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
-try{const r=await fetch('books.csv',{cache:'no-cache'});if(r.ok){const [head,...rows]=parseCSV(await r.text()),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
+try{const csv=await DATA['books.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
   if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='b-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
     return {id,label:title,by:v('author'),status:v('status').toLowerCase(),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link')}}).filter(Boolean)}}catch(e){}
 
@@ -451,7 +456,7 @@ const retarget=()=>{fX.x(fX.x());fY.y(fY.y())};
 function refreshEdges(){
   act=activeLinks();
   E=edgeG.selectAll('path').data(act,d=>d.key).join(en=>en.append('path').attr('pathLength',1).attr('class',d=>'e'+(d.k?' ek':'')+(d.d?' st':''))
-    .style('--del',(d,i)=>introDone?null:(1.2+i*.07).toFixed(2)+'s').style('--dur',introDone?null:'1.3s'));
+    .style('--del',(d,i)=>introDone?null:(.25+i*.025).toFixed(2)+'s').style('--dur',introDone?null:'.7s'));
   E.attr('stroke-opacity',edgeOp).attr('stroke-width',d=>d.k?.7:.8+d.w*.45);
   S=sparkG.selectAll('circle').data(act.filter(l=>l.w>=2&&!l.k),d=>d.key).join(en=>en.append('circle').attr('class','spark').attr('r',1.6).attr('fill-opacity',0));
   labels();colorNodes();render();
@@ -496,10 +501,10 @@ tops.forEach(n=>{n.x=n.tx+(Math.random()-.5)*4;n.y=n.ty+(Math.random()-.5)*4});
 kidsAll.forEach(k=>{const p=k.par,a=k.idx*2.39996,r=CR*Math.sqrt(k.idx+.5);k.x=p.x+Math.cos(a)*r;k.y=p.y+R(p)+14+cloudR(p)+Math.sin(a)*r});
 {const order=tops.slice().sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));order.forEach((n,i)=>n.io=i);N.style('--i',d=>d.lvl?d.par.io+9:d.io)}
 refreshForces(false);introDone=true;
-for(let i=0;i<220;i++)sim.tick();
+for(let i=0;i<80;i++)sim.tick();
 drawGlows();render();
 sim.on('tick',render).alphaTarget(still?0:.008).restart();
-setTimeout(()=>svg.classed('intro',false),5000);
+setTimeout(()=>svg.classed('intro',false),2500);
 
 /* ---------- camera ---------- */
 let tf=d3.zoomIdentity,touched=false;
@@ -515,7 +520,7 @@ function fit(ms,list=nodes.filter(n=>!gone(n)),intro){
   k=Math.max(.3,Math.min(1.3,k));
   const cx=(x0+x1)/2,fitsH=(y1-y0)*k<=availH,cy=fitsH?(y0+y1)/2:y0+availH/2/k;
   const t=d3.zoomIdentity.translate(-cx*k,-cy*k+top/2-12).scale(k);
-  if(intro&&!still){svg.call(zoom.transform,d3.zoomIdentity.translate(t.x*.78,t.y*.78).scale(t.k*.78));svg.transition().duration(2600).ease(d3.easeCubicOut).call(zoom.transform,t)} // drift in on arrival
+  if(intro&&!still){svg.call(zoom.transform,d3.zoomIdentity.translate(t.x*.78,t.y*.78).scale(t.k*.78));svg.transition().duration(1300).ease(d3.easeCubicOut).call(zoom.transform,t)} // drift in on arrival
   else ms?svg.transition().duration(ms).ease(d3.easeCubicInOut).call(zoom.transform,t):svg.call(zoom.transform,t);
 }
 function frameFocus(){ // fly to whatever the sky is centred on, leaving room for its card
