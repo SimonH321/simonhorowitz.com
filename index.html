@@ -92,7 +92,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .desc{font-size:14px;fill:#c9bdd6;opacity:0;transition:opacity .6s;pointer-events:none;stroke:none}
 #map.resume .desc{opacity:1;transition-delay:.5s}
 #map.resume .n:not(.kid)>text:not(.desc){font-size:17px}
-#map.resume~.hint{opacity:0!important}
+#map.resume~.hint,#map.contact~.hint{opacity:0!important}
 .resumeG{opacity:0;transition:opacity .6s}
 #map.resume .resumeG{opacity:1;transition-delay:.4s}
 .resumeG text{font-size:13px;font-weight:500;letter-spacing:.02em}
@@ -122,6 +122,14 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .n.sel text{font-weight:500}
 .n .desc{pointer-events:none;fill:#c9bdd6;font-weight:400}
 #map.resume .n .desc{pointer-events:all}
+.n.contact text{text-anchor:middle;font-size:17px;pointer-events:none}
+.n.contact .sub{font-size:14px;fill:#c9bdd6}
+.n.contact.out{visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.n.contact rect{fill:transparent}
+.n.contact a{outline:none}
+.n.contact a:focus-visible rect{stroke:#fff;stroke-opacity:.7}
+.n.contact.on .sub{fill:#fff}
+@media(max-width:700px){.n.contact text{font-size:15px}.n.contact .sub{font-size:13px}}
 .n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
 .n.kid text{font-size:14px;fill:#ddd3e6;opacity:0;transition:opacity .35s}
 .n.kid.lbl text,#map.deep .n.kid text{opacity:1}
@@ -163,6 +171,9 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
    Item: {id, label, by?, review?, facets?:[traits], links?, url?} */
 let things=[];
 try{const r=await fetch("map.json",{cache:"no-cache"});if(r.ok)things=await r.json()}catch(e){} // everything on the map lives in map.json
+// ways to reach him live in contact.json and only show in the Contact view; emails are kept in two halves so simple spam bots can't read them
+let contacts=[];
+try{const r=await fetch('contact.json',{cache:'no-cache'});if(r.ok)contacts=(await r.json()).map((c,i)=>{const at=c.mail?c.mail.join('@'):'';return {id:c.id,label:c.label,kind:'Contact',contact:{i,up:i%2===0,sub:at||c.handle,href:at?'mailto:'+at:c.url}}})}catch(e){}
 /* -------------------------------- */
 
 // Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link (tags separated by ;, status like reading or listening)
@@ -221,6 +232,7 @@ things.forEach((t,i)=>{
   const p={...t,facets:t.facets||[],lvl:0,seed:i*2.399,c:WHITE,kids:[]};nodes.push(p);
   (t.children||[]).forEach((c,j)=>{const k={...c,id:c.id||t.id+'-'+j,lvl:1,idx:j,par:p,kind:c.kind||t.childKind||'',facets:c.facets||[],seed:(i*31+j)*1.7,c:WHITE};p.kids.push(k);nodes.push(k)});
 });
+contacts.forEach((t,i)=>nodes.push({...t,facets:[],lvl:0,seed:(i+3)*2.399,c:WHITE,kids:[],bx:0,by:0,tx:0,ty:0}));
 const tops=nodes.filter(n=>!n.lvl),kidsAll=nodes.filter(n=>n.lvl);
 const byId=new Map(nodes.map(n=>[n.id,n]));
 const hasKids=n=>!!(n.kids&&n.kids.length);
@@ -238,7 +250,7 @@ for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b
 // neighbourhoods: greedy modularity merging, so related things settle into the same corner of the map
 {
   const W=d3.sum(pairs,p=>p.w)||1,deg=new Map(tops.map(n=>[n,0]));pairs.forEach(p=>{deg.set(p.a,deg.get(p.a)+p.w);deg.set(p.b,deg.get(p.b)+p.w)});
-  let groups=tops.map(n=>[n]);
+  let groups=tops.filter(n=>!n.contact).map(n=>[n]);
   const between=(A,B)=>d3.sum(pairs,p=>(A.includes(p.a)&&B.includes(p.b))||(A.includes(p.b)&&B.includes(p.a))?p.w:0);
   const tot=A=>d3.sum(A,n=>deg.get(n))/(2*W);
   for(;;){let best=null,bq=1e-9;
@@ -247,22 +259,26 @@ for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b
   groups.sort((a,b)=>b.length-a.length||d3.sum(b,n=>n.kids.length)-d3.sum(a,n=>n.kids.length));
   groups.forEach((m,i)=>m.forEach(n=>n.comm=i));
 }
+tops.forEach(n=>{if(n.contact){n.comm=-1;n.out=true}});
 let commCount=d3.max(tops,n=>n.comm)+1;
 tops.forEach(n=>n.hood=n.comm);
 // lenses: other ways to sort the same sky. Each thing says which side it sits on in map.json ("lens"); anything that fits neither side leaves the sky while that lens is on
 const LENSES=[
   {id:'default',label:'Default'},
-  {id:'resume',label:'Resume',resume:true,sections:['Experience','Education','Fellowships','Interests'],colors:['#8cc8ff','#b9a4ff','#f5d06f','#7fe3c8']}];
+  {id:'resume',label:'Resume',resume:true,sections:['Experience','Education','Fellowships','Interests'],colors:['#8cc8ff','#b9a4ff','#f5d06f','#7fe3c8']},
+  {id:'contact',label:'Contact',contact:true,colors:['#8cc8ff','#f5d06f','#b9a4ff','#7fe3c8','#ff8fa3']}];
 let lens=LENSES[0];
 const sideOf=n=>{const v=(n.lens||{})[lens.key];return lens.sides.findIndex(x=>x[0]===v)}; // 0 or 1, or -1 when it fits neither
 const lensName=c=>lens.sides[c][1];
 const gone=n=>n.lvl?!!(lens.resume||n.par.out):!!n.out; // a resume shows no sub-items
 function assignLens(){ // which group each thing joins under the current view, or out when it doesn't belong
   tops.forEach(n=>{n.placed=false;
-    if(lens.resume){n.comm=n.resume?lens.sections.indexOf(n.resume.section):-1;if(n.comm<0&&n.resume)n.comm=lens.sections.length-1}
+    if(lens.contact)n.comm=n.contact?n.contact.i%lens.colors.length:-1;
+    else if(n.contact)n.comm=-1;
+    else if(lens.resume){n.comm=n.resume?lens.sections.indexOf(n.resume.section):-1;if(n.comm<0&&n.resume)n.comm=lens.sections.length-1}
     else n.comm=lens.sides?sideOf(n):n.hood;
     n.out=n.comm<0;if(n.out){n.tx=n.x;n.ty=n.y}});
-  svg.classed('resume',!!lens.resume);
+  svg.classed('resume',!!lens.resume).classed('contact',!!lens.contact);
 }
 const commColor=c=>lens.colors?lens.colors[c]:PAL[c%PAL.length];
 
@@ -270,6 +286,7 @@ const commColor=c=>lens.colors?lens.colors[c]:PAL[c%PAL.length];
 let kept,topLinks;
 function computeLinks(){
   if(lens.resume){kept=new Set();topLinks=[];return} // a resume reads cleanly with no lines
+  if(lens.contact){kept=new Set();const c=tops.filter(n=>n.contact);topLinks=c.slice(1).map((n,i)=>mk(c[i],n,{w:2}));return}
   const ok=p=>!p.a.out&&!p.b.out;
   kept=new Set(pairs.filter(p=>p.d&&ok(p)));
   tops.forEach(n=>pairs.filter(p=>!p.d&&ok(p)&&(p.a===n||p.b===n)&&p.a.comm===p.b.comm).sort((x,y)=>y.w-x.w).slice(0,2).forEach(p=>kept.add(p)));
@@ -286,7 +303,7 @@ tops.forEach(p=>{
 });
 kidsAll.forEach(n=>(n.links||[]).forEach(id=>{const o=byId.get(id);if(o&&o!==n.par)kidDirect.push(mk(n,o,{d:true,w:3}))}));
 const deg=new Map(tops.map(n=>[n.id,0]));topLinks.forEach(l=>{deg.set(l.source.id,deg.get(l.source.id)+1);deg.set(l.target.id,deg.get(l.target.id)+1)});
-const R=n=>n.lvl?2.6:5.5+Math.min(deg.get(n.id),4)*.9+(hasKids(n)?1.5:0);
+const R=n=>n.lvl?2.6:n.contact?9:5.5+Math.min(deg.get(n.id),4)*.9+(hasKids(n)?1.5:0);
 const edgeOp=l=>l.k?.07:l.x?.55:l.source.lvl&&l.target.lvl?.08:.14+l.w*.07; // lines inside an open section stay faint until you point at something
 
 const openSet=new Set();
@@ -324,7 +341,7 @@ const g=svg.append('g');
 const glowG=g.append('g'),ringG=g.append('g').attr('class','ringG').attr('opacity',0),edgeG=g.append('g'),sparkG=g.append('g'),elG=g.append('g'),nodeG=g.append('g');
 const ringN=ringG.append('ellipse'),ringE=ringG.append('ellipse').attr('class','ringE');
 let E=edgeG.selectAll('path'),S=sparkG.selectAll('circle');
-const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label)
+const N=nodeG.selectAll('g.n').data(nodes,d=>d.id).join('g').attr('class',d=>'n'+(d.lvl?' kid':'')+(d.contact?' contact':'')).attr('tabindex',d=>d.lvl?-1:0).attr('role','button').attr('aria-label',d=>d.label)
   .style('--tw',d=>(4+(d.seed*7%5)).toFixed(1)+'s').style('--td',d=>(-(d.seed*3%6)).toFixed(1)+'s');
 N.append('circle').attr('class','halo').attr('r',d=>d.lvl?6.5:R(d)+20);
 N.append('circle').attr('class','hitc').attr('r',d=>d.lvl?7:R(d)+8);
@@ -352,6 +369,16 @@ const H=resumeG.selectAll('g').data(heads,d=>d.sec).join(en=>{const e=en.append(
 }
 {const t=N.append('text').attr('x',d=>R(d)+(hasKids(d)?12:d.lvl?6:9)).attr('y',d=>d.lvl?3.5:5);
  t.append('tspan').text(d=>d.label);t.filter(hasKids).append('tspan').attr('class','cnt').attr('dx',6).text(d=>d.kids.length);}
+N.filter(d=>d.contact).attr('role',null).attr('tabindex',null).attr('aria-label',null).each(function(d){ // name and handle sit outside the W, above its peaks and below its dips; the whole thing is one real link
+  const c=d.contact,s=d3.select(this),w=Math.max(d.label.length*9,c.sub.length*7.4)+16;
+  s.select('text').attr('x',0).attr('y',c.up?-46:42);
+  s.append('text').attr('class','sub').attr('y',c.up?-26:62).text(c.sub);
+  const a=s.append('a').attr('href',c.href).attr('aria-label',d.label+': '+c.sub);if(!c.href.startsWith('mailto:'))a.attr('target','_blank').attr('rel','noopener');
+  a.append('rect').attr('x',-w/2).attr('width',w).attr('y',c.up?-66:-18).attr('height',88).attr('rx',14)});
+function contactLayout(){
+  const c=tops.filter(n=>n.contact),nw=narrow(),dx=nw?64:150,ys=nw?[-80,85,-20,140,-110]:[-85,95,-25,60,-110];
+  c.forEach((n,i)=>{n.tx=n.bx=(i-(c.length-1)/2)*dx;n.ty=n.by=ys[i%5]});
+}
 
 const size=()=>svg.attr('viewBox',[-innerWidth/2,-innerHeight/2,innerWidth,innerHeight]);
 size();
@@ -361,6 +388,7 @@ const CR=4.4,SP=38,wx=()=>narrow()?1.1:1.45; // spacing of the small spiral unde
 const cloudR=p=>CR*Math.sqrt(p.kids.length+.5);
 function layout(){
   if(lens.resume)return resumeLayout();
+  if(lens.contact)return contactLayout();
   const pw=(a,b)=>{const q=pairs.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a));return q?q.w:0};
   const chain=m=>{const left=m.slice().sort((a,b)=>deg.get(b.id)-deg.get(a.id)),out=[left.shift()];while(left.length){const last=out[out.length-1];left.sort((a,b)=>pw(last,b)-pw(last,a)||deg.get(b.id)-deg.get(a.id));out.push(left.shift())}return out}; // neighbours on the ring are the most related, so lines stay short
   const groups=d3.groups(tops.filter(n=>!n.out),n=>n.comm).map(([c,m])=>({c,m:chain(m)})).sort((a,b)=>a.c-b.c);
@@ -410,10 +438,10 @@ function nest(){ // items rest in a small spiral beneath their section; an open 
   }
 }
 const only=(f,keep)=>{const w=a=>f(a);w.initialize=(ns,...r)=>f.initialize(ns.filter(keep),...r);return w};
-const chargeTop=d3.forceManyBody().strength(d=>d.out||lens.resume?0:-60).distanceMax(220);
+const chargeTop=d3.forceManyBody().strength(d=>d.out||lens.resume||lens.contact?0:-60).distanceMax(220);
 const chargeKid=d3.forceManyBody().strength(k=>isOpen(k)?-12:big(k)?-60:0).distanceMax(320);
 const fX=d3.forceX(d=>d.tx).strength(.16),fY=d3.forceY(d=>d.ty).strength(.16);
-const collide=d3.forceCollide(d=>gone(d)?0:lens.resume?4:d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+.9):R(d)+16+d.label.length*2.3).strength(.8);
+const collide=d3.forceCollide(d=>gone(d)?0:lens.resume||lens.contact?4:d.lvl?(isOpen(d)?R(d)+8:big(d)?R(d)+12+Math.min(d.label.length,26)*2.1:R(d)+.9):R(d)+16+d.label.length*2.3).strength(.8);
 const sim=d3.forceSimulation(nodes)
   .force('chargeTop',only(chargeTop,n=>!n.lvl)).force('chargeKid',only(chargeKid,n=>n.lvl))
   .force('x',only(fX,n=>!n.lvl)).force('y',only(fY,n=>!n.lvl))
@@ -439,7 +467,7 @@ function labels(){N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover))}
 function commName(m){const t={};m.forEach(n=>n.lf.forEach(f=>t[f]=(t[f]||0)+1));const b=Object.entries(t).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return b&&b[1]>=Math.max(2,Math.ceil(m.length/2))?cap(b[0]):''}
 function colorNodes(){
   const count=d3.rollup(tops,v=>v.length,n=>n.comm);
-  tops.forEach(n=>n.c=count.get(n.comm)>1||lens.colors?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
+  tops.forEach(n=>n.c=n.out?n.c:count.get(n.comm)>1||lens.colors?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
   N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>`url(#h${ci(d.c)})`);
   E.style('color',l=>l.source.c===l.target.c?l.source.c:'#fff');
 }
@@ -479,6 +507,7 @@ const zoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{tf=e.transform;g.attr('t
 svg.call(zoom).on('dblclick.zoom',null);
 function fit(ms,list=nodes.filter(n=>!gone(n)),intro){
   const pad=narrow()?40:120,xs=list.map(n=>lens.resume?n.tx:n.x),ys=list.map(n=>lens.resume?n.ty:n.y);
+  if(lens.contact&&list.every(n=>n.contact)){const k=Math.min(1.35,(innerWidth-10)/(d3.max(list,n=>n.tx)-d3.min(list,n=>n.tx)+(narrow()?135:260)));return void(ms?svg.transition().duration(ms).ease(d3.easeCubicInOut):svg).call(zoom.transform,d3.zoomIdentity.translate(0,narrow()?20:10).scale(k))}
   const x0=d3.min(xs)-40,x1=d3.max(xs)+(lens.resume?(narrow()?260:510):narrow()?150:170),y0=d3.min(ys)-(lens.resume?80:60),y1=d3.max(ys)+(lens.resume?60:30); // labels sit to the right of their stars
   const top=narrow()?150:96,availH=innerHeight-top-112,availW=innerWidth-pad;
   let k=Math.min(availW/(x1-x0),availH/(y1-y0));
@@ -543,8 +572,8 @@ function drawSky(ms){
   requestAnimationFrame(drawSky);
 }
 skySize();
-{const want=LENSES.find(l=>l.id===location.hash.slice(1));if(want&&(want.sides||want.resume)){lens=want;assignLens();computeLinks();layout();tops.forEach(n=>{n.x=n.tx;n.y=n.ty});refreshForces(false);for(let i=0;i<150;i++)sim.tick();render()}}
-fit(0,nodes,true);requestAnimationFrame(drawSky);
+{const want=LENSES.find(l=>l.id===location.hash.slice(1));if(want&&want!==LENSES[0]){lens=want;assignLens();computeLinks();layout();tops.forEach(n=>{n.x=n.tx;n.y=n.ty});refreshForces(false);for(let i=0;i<150;i++)sim.tick();render()}}
+fit(0,undefined,true);requestAnimationFrame(drawSky);
 const lensEl=document.getElementById('lenses');
 const drawLenses=()=>{lensEl.innerHTML=LENSES.map(l=>`<button type="button" data-l="${l.id}" aria-pressed="${l===lens}">${l.label}</button>`).join('')};drawLenses();
 function setLens(id){ // re-sort the whole sky; things fly to their new side and the lines redraw between new neighbours
@@ -552,7 +581,7 @@ function setLens(id){ // re-sort the whole sky; things fly to their new side and
   if(focus)dive(null,true);else if(sel)select(null);
   assignLens();
   computeLinks();layout();refreshForces();
-  try{if(lens.sides)history.replaceState(null,'','#'+lens.id);else if(lens.resume)history.replaceState(null,'','#resume');else history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{if(lens!==LENSES[0])history.replaceState(null,'','#'+lens.id);else history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   setTimeout(()=>{if(!focus&&!sel)fit(1000)},650);
 }
 lensEl.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLens(b.dataset.l)});
@@ -568,6 +597,7 @@ function drawEdgeLabels(n){
 function spotlight(n){ // light up one thing and everything tied to it; null restores the whole sky
   focusN=n;
   if(!n){elG.selectAll('text').remove();N.classed('dim',false).classed('on',false);E.classed('dim',false).classed('lit',false);S.classed('dim',false);hullDim=()=>false;applyHullDim();return}
+  if(lens.contact){N.classed('dim',false).classed('on',d=>d===n);E.classed('dim',false).classed('lit',false);S.classed('dim',false);return}
   const near=new Set([n,...nb(n).map(l=>other(l,n))]);
   if(hasKids(n))n.kids.forEach(k=>near.add(k));
   if(n.lvl)near.add(n.par);
@@ -576,14 +606,14 @@ function spotlight(n){ // light up one thing and everything tied to it; null res
   N.classed('dim',d=>!near.has(d)).classed('on',d=>d===n);E.classed('dim',l=>!lit(l)).classed('lit',l=>!l.k&&(l.source===n||l.target===n));S.classed('dim',l=>!lit(l));
   hullDim=d=>d.comm!==home.comm;applyHullDim();drawEdgeLabels(n);
 }
-const drag=d3.drag().filter(e=>!lens.resume&&!e.ctrlKey&&!e.button) // the resume stays put
+const drag=d3.drag().filter(e=>!lens.resume&&!lens.contact&&!e.ctrlKey&&!e.button) // the resume and contact views stay put
   .on('start',(e,d)=>{dragging=true;if(!e.active)sim.alphaTarget(.15).restart();d.fx=d.x;d.fy=d.y})
   .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
   .on('end',(e,d)=>{dragging=false;if(!e.active)sim.alphaTarget(still?0:.008);
     if(!d.lvl&&!focus){d.placed=true;d.px=d.x;d.py=d.y;if(!lens.sides)regroup(d);makeRoom();retarget();colorNodes()} // it stays where you drop it, and joins the neighbourhood it lands in
     if(d!==anchor()){d.fx=null;d.fy=null}else{d.fx=d.x;d.fy=d.y;makeRoom();retarget()}});
 function regroup(d){
-  const cents=d3.groups(tops.filter(n=>n!==d),n=>n.comm).map(([c,m])=>({c,x:d3.mean(m,n=>n.x),y:d3.mean(m,n=>n.y),r:m.length>1?d3.max(m,n=>Math.hypot(n.x-d3.mean(m,q=>q.x),n.y-d3.mean(m,q=>q.y))):0}));
+  const cents=d3.groups(tops.filter(n=>n!==d&&!n.out),n=>n.comm).map(([c,m])=>({c,x:d3.mean(m,n=>n.x),y:d3.mean(m,n=>n.y),r:m.length>1?d3.max(m,n=>Math.hypot(n.x-d3.mean(m,q=>q.x),n.y-d3.mean(m,q=>q.y))):0}));
   const near=cents.map(c=>({...c,dist:Math.hypot(d.x-c.x,d.y-c.y)})).sort((a,b)=>a.dist-b.dist)[0];
   if(near&&near.dist<near.r+120)d.comm=near.c;else d.comm=commCount++;
 }
@@ -591,8 +621,8 @@ let lastTap=[null,0];
 const twice=n=>{const now=performance.now(),hit=lastTap[0]===n&&now-lastTap[1]<420;lastTap=hit?[null,0]:[n,now];return hit}; // a double click or a double tap
 N.on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse'||dragging)return;hover=live(d);refreshEdges();if(!matched)spotlight(hover)})
  .on('pointerleave',e=>{if(e.pointerType!=='mouse'||dragging)return;hover=null;refreshEdges();if(!matched)spotlight(rest())})
- .on('click',(e,d)=>{e.stopPropagation();const n=live(d);twice(n)?dive(n):select(n)})
- .on('keydown',(e,d)=>{if(e.key==='Enter'){e.preventDefault();dive(d)}else if(e.key===' '){e.preventDefault();select(d)}})
+ .on('click',(e,d)=>{e.stopPropagation();if(d.contact)return;const n=live(d);twice(n)?dive(n):select(n)})
+ .on('keydown',(e,d)=>{if(d.contact)return;if(e.key==='Enter'){e.preventDefault();dive(d)}else if(e.key===' '){e.preventDefault();select(d)}})
  .call(drag);
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -625,6 +655,7 @@ function select(n,stay){ // one click: show a thing's card and light up its conn
   matched?paintHits():spotlight(rest());
 }
 function dive(n,quiet){ // two clicks: re-centre the whole sky on a thing
+  if(n&&n.contact){clearSearch();return setLens('contact')}
   n=n||null;clearTimeout(rv);
   if(matched){matched=null;q.value='';res.hidden=true;N.classed('hit',false)}
   const was=anchor();
@@ -665,7 +696,7 @@ function paintHits(){
 }
 let ht;
 function highlight(ids){
-  matched=ids?new Set(ids.filter(id=>byId.has(id))):null;
+  matched=ids?new Set(ids.filter(id=>byId.has(id)&&!byId.get(id).contact)):null;
   refreshForces();
   if(!matched){N.classed('hit',false);spotlight(rest());return}
   paintHits();
@@ -685,6 +716,7 @@ q.addEventListener('input',()=>{
   ctl?.abort();go.disabled=false;
   if(!q.value.trim())return clearSearch();
   if(focus)dive(null,true);else if(sel)select(null);
+  if(lens.contact)setLens('default'); // the things he likes are in the main sky
   const r=literal(q.value);highlight(r.map(x=>x.id));
   show(r.length?r.length+' by name · press Search to look by meaning':'Press Search to look by meaning','',r);
 });
@@ -693,6 +725,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const query=q.value.trim();if(!query)return;
   if(focus)dive(null,true);else if(sel)select(null);
+  if(lens.contact)setLens('default');
   const sample=await samplePromise;
   if(!sample){const r=literal(query);highlight(r.map(x=>x.id));show(r.length?r.length+' by name (search by meaning is not available here)':'Nothing found by name','',r);return}
   ctl?.abort();ctl=new AbortController();go.disabled=true;

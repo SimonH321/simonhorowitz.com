@@ -1,0 +1,7 @@
+[
+ {"id": "linkedin", "label": "LinkedIn", "handle": "simonhorowitz", "url": "https://www.linkedin.com/in/simonhorowitz/"},
+ {"id": "work-email", "label": "Work email", "mail": ["simon", "bridge.xyz"]},
+ {"id": "twitter", "label": "Twitter", "handle": "@SimonWitz", "url": "https://x.com/SimonWitz"},
+ {"id": "personal-email", "label": "Personal email", "mail": ["simonlhorowitz", "gmail.com"]},
+ {"id": "instagram", "label": "Instagram", "handle": "@simon.horowitz", "url": "https://www.instagram.com/simon.horowitz/"}
+]
