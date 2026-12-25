@@ -37,8 +37,11 @@
   "url": "https://bridge.xyz",
   "resume": {
    "section": "Experience",
-   "line": "Left WashU after sophomore year to join Bridge, the stablecoin infrastructure company now part of Stripe."
-  }
+   "line": "Product Manager, August 2024 to present. Left WashU after sophomore year to join; Bridge is now part of Stripe."
+  },
+  "story": [
+   "I\u2019ve been a Product Manager at Bridge since August 2024. I left [[washu]] after sophomore year to join, and Bridge is now part of [[stripe]]."
+  ]
  },
  {
   "id": "stripe",
@@ -51,11 +54,7 @@
    "companies",
    "career"
   ],
-  "url": "https://stripe.com",
-  "resume": {
-   "section": "Experience",
-   "line": "Work at Stripe on payments and financial infrastructure."
-  }
+  "url": "https://stripe.com"
  },
  {
   "id": "float",
@@ -79,8 +78,12 @@
   ],
   "resume": {
    "section": "Interests",
-   "line": "Boulder regularly."
-  }
+   "line": "Climbing since spring 2026, now around V4."
+  },
+  "story": [
+   "I first went climbing in spring 2026, when a coworker took me, and now I\u2019m super into it.",
+   "I started at Dogpatch Boulders in [[san-francisco]]. These days I climb around V4 at Bouldering Project Gowanus and Movement Gowanus in [[brooklyn]]."
+  ]
  },
  {
   "id": "running",
@@ -168,19 +171,25 @@
    {
     "id": "brooklyn",
     "label": "Brooklyn",
-    "note": "New York City borough.",
+    "note": "I grew up in Brooklyn, and I love it.",
     "facets": [
      "new york",
      "home"
+    ],
+    "links": [
+     "bouldering"
     ]
    },
    {
     "id": "san-francisco",
     "label": "San Francisco",
-    "note": "City on the San Francisco Bay in Northern California.",
+    "note": "Where I was locked in on work the entire time. I wasn\u2019t 21 for most of it, my friends were all in college, and my family was on the other coast.",
     "facets": [
      "california",
      "tech"
+    ],
+    "links": [
+     "bouldering"
     ]
    }
   ]

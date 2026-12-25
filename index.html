@@ -116,6 +116,8 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .n text{pointer-events:all;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .n.sel text{font-weight:500}
+.n .desc{pointer-events:none;fill:#c9bdd6;font-weight:400}
+#map.resume .n .desc{pointer-events:all}
 .n .cnt{fill:var(--mute);font-size:12px;font-weight:400}
 .n.kid text{font-size:14px;fill:#ddd3e6;opacity:0;transition:opacity .35s}
 .n.kid.lbl text,#map.deep .n.kid text{opacity:1}
@@ -391,7 +393,8 @@ function ambient(alpha){
   if(!still&&!lens.resume){const t=(performance.now()-t0)/1000;for(const n of tops){n.vx+=Math.cos(t*.3+n.seed)*.012;n.vy+=Math.sin(t*.26+n.seed*1.3)*.012}}
   if(matched)for(const n of nodes)if(matched.has(n.id)){n.vx-=n.x*.08*alpha;n.vy-=n.y*.08*alpha}
 }
-const spot=k=>{const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);return [Math.cos(a)*r*wx(),Math.sin(a)*r]}; // where an item sits when its section is open
+const spot=k=>{const n=k.par.kids.length;if(n<=6){const a=-Math.PI/2+k.idx/n*2*Math.PI,r=95;return [Math.cos(a)*r*wx(),Math.sin(a)*r]} // a small section opens into one even circle, clear of its own name
+  const a=k.idx*2.39996+.8,r=SP*Math.sqrt(k.idx+1.2);return [Math.cos(a)*r*wx(),Math.sin(a)*r]}; // where an item sits when its section is open
 function nest(){ // items rest in a small spiral beneath their section; an open section fans them out around itself
   for(const k of kidsAll){
     if(matched&&matched.has(k.id))continue;
@@ -431,7 +434,7 @@ function labels(){N.classed('lbl',d=>d.lvl&&(big(d)||d===sel||d===hover))}
 function commName(m){const t={};m.forEach(n=>n.lf.forEach(f=>t[f]=(t[f]||0)+1));const b=Object.entries(t).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return b&&b[1]>=Math.max(2,Math.ceil(m.length/2))?cap(b[0]):''}
 function colorNodes(){
   const count=d3.rollup(tops,v=>v.length,n=>n.comm);
-  tops.forEach(n=>n.c=count.get(n.comm)>1||lens.sides?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
+  tops.forEach(n=>n.c=count.get(n.comm)>1||lens.colors?commColor(n.comm):WHITE);kidsAll.forEach(n=>n.c=n.par.c);
   N.select('.core').attr('fill',d=>d.c);N.select('.halo').attr('fill',d=>`url(#h${ci(d.c)})`);
   E.style('color',l=>l.source.c===l.target.c?l.source.c:'#fff');
 }
