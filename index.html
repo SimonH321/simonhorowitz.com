@@ -7,7 +7,7 @@
 <link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* ask for the content straight away, all at once, while everything else loads */
-const DATA=Object.fromEntries(['map.json','contact.json','books.csv'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
+const DATA=Object.fromEntries(['map.json','contact.json','books.csv','covers.json'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
 <style>
 @font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(fonts/roboto-400.woff2) format("woff2")}
@@ -33,16 +33,16 @@ body{margin:0;background:radial-gradient(1100px 760px at 18% 8%,#2c1a3b 0%,trans
 #trail{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;font-size:14px;color:var(--mute)}
 #trail button{background:none;border:0;padding:2px 0;color:var(--mute);font:inherit;cursor:pointer}
 #trail button:hover,#trail [aria-current]{color:var(--ink)}
-.side{width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
+.side{width:min(300px,86vw);display:flex;flex-direction:column;gap:8px}
 .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-form{display:flex;gap:6px;border-radius:999px;padding:4px}
+form{display:flex;gap:5px;border-radius:999px;padding:3px}
 form:focus-within{border-color:rgba(255,143,163,.55)}
-#q{flex:1;font:16px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:8px 14px;outline:none}
+#q{flex:1;font:14px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:5px 11px;outline:none}
 #q::-webkit-search-cancel-button{filter:invert(1);opacity:.5}
-#go{font:500 14px Roboto,system-ui,sans-serif;border:0;border-radius:999px;padding:0 18px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:40px}
+#go{font:500 13px Roboto,system-ui,sans-serif;border:0;border-radius:999px;padding:0 13px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:30px}
 #go:hover{background:#fff}
 #go:disabled{opacity:.5;cursor:default}
-#res{border-radius:16px;padding:14px 16px;max-height:min(52vh,440px);overflow:auto}
+#res{border-radius:14px;padding:11px 13px;max-height:min(44vh,380px);overflow:auto}
 .st{font-size:13px;color:var(--mute)}
 .tie{font-size:15px;margin:8px 0 2px}
 .row{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:var(--ink);font:inherit;cursor:pointer}
@@ -57,6 +57,8 @@ form:focus-within{border-color:rgba(255,143,163,.55)}
 .hero svg,.hero img{position:absolute;inset:0;width:100%;height:100%}
 .hero img{object-fit:cover;object-position:center 45%}
 .hero.photo{height:280px}
+.hero.cover{height:320px;background:rgba(255,255,255,.05)}
+.hero.cover img{object-fit:contain;object-position:center;box-sizing:border-box;padding:18px 0}
 .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:60px;background:linear-gradient(transparent,rgba(24,16,34,.9))}
 .body{padding:20px 24px 26px}
 .close{position:sticky;top:12px;float:right;margin:12px 12px -48px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(18,12,24,.6);color:var(--ink);font:20px/1 Roboto,sans-serif;cursor:pointer}
@@ -181,12 +183,14 @@ let contacts=[];
 try{const t=await DATA['contact.json'];if(t)contacts=JSON.parse(t).map((c,i)=>{const at=c.mail?c.mail.join('@'):'';return {id:c.id,label:c.label,kind:'Contact',contact:{i,up:i%2===0,sub:at||c.handle,href:at?'mailto:'+at:c.url}}})}catch(e){}
 /* -------------------------------- */
 
-// Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link (tags separated by ;, status like reading or listening)
+let COVERS={};
+// Books live in books.csv beside this page: one book per line, columns title,author,status,rating,review,tags,link,date,cover (tags separated by ;, status like reading or listening, date = ISO date finished or started, cover = key into covers.json (slug of the title), whose data-URI cover image shows on the book's card)
 const parseCSV=t=>{const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===',' ){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x.trim()))out.push(row);return out};
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+try{const cj=await DATA['covers.json'];if(cj)COVERS=JSON.parse(cj)}catch(e){}
 try{const csv=await DATA['books.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
   if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='b-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
-    return {id,label:title,by:v('author'),status:v('status').toLowerCase(),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link')}}).filter(Boolean)}}catch(e){}
+    return {id,label:title,by:v('author'),status:v('status').toLowerCase(),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link'),date:v('date'),cover:v('cover')}}).filter(Boolean)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
@@ -634,15 +638,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const dot=n=>`<i style="background:${n.c};color:${n.c}"></i>`;
 const pill=n=>`<button type="button" class="go" data-id="${esc(n.id)}">${dot(n)}${esc(n.label)}</button>`;
 const storyHTML=p=>esc(p).replace(/\[\[([a-z0-9-]+)\]\]/g,(m,id)=>byId.has(id)?pill(byId.get(id)):m);
+const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');if(!m)return s||'';const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return M[+m[2]-1]+' '+(+m[3])+', '+m[1]};
 const firstLine=s=>{s=String(s||'');const m=s.match(/^.*?[.!?](\s|$)/);return (m?m[0]:s).trim()};
 const panel=document.getElementById('panel'),hint=document.getElementById('hint'),res=document.getElementById('res'),trailEl=document.getElementById('trail');
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
   const rel=[...new Set([...(n.lvl?[]:pairs.filter(p=>p.a===n||p.b===n).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>p.a===n?p.b:p.a)),...[...sibLinks,...kidDirect].filter(l=>l.source===n||l.target===n).map(l=>other(l,n))])];
-  const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
+  const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):'',n.date?(n.status?'Since ':'Finished ')+fmtD(n.date):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
-   +(n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
-   +`<div class="body" style="${n.art||n.photo?'':'padding-top:28px'}">`
+   +(n.cover?`<div class="hero cover"><img src="${esc(COVERS[n.cover]||n.cover)}" alt="${esc(n.label)} cover"></div>`:n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
+   +`<div class="body" style="${n.art||n.photo||n.cover?'':'padding-top:28px'}">`
    +(n.lvl?`<button type="button" class="crumb" data-id="${esc(n.par.id)}">← ${esc(n.par.label)}</button>`:'')
    +`<h2>${esc(n.label)}</h2><div class="k">${esc(kindLine||'')}</div>`
    +(focus!==n?`<button type="button" class="divein" data-dive>Dive in</button>`:'')
