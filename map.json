@@ -144,6 +144,22 @@
   }
  },
  {
+  "id": "articles",
+  "label": "Articles",
+  "kind": "Collection",
+  "note": "Articles I like.",
+  "facets": [
+   "reading",
+   "ideas"
+  ],
+  "childKind": "Article",
+  "children": [],
+  "resume": {
+   "section": "Interests",
+   "line": "Essays and posts worth rereading."
+  }
+ },
+ {
   "id": "works-in-progress",
   "label": "Works in Progress",
   "kind": "Magazine",

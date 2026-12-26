@@ -7,7 +7,7 @@
 <link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* ask for the content straight away, all at once, while everything else loads */
-const DATA=Object.fromEntries(['map.json','contact.json','books.csv','covers.json'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
+const DATA=Object.fromEntries(['map.json','contact.json','books.csv','covers.json','articles.csv'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
 <style>
 @font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(fonts/roboto-400.woff2) format("woff2")}
@@ -191,6 +191,10 @@ try{const cj=await DATA['covers.json'];if(cj)COVERS=JSON.parse(cj)}catch(e){}
 try{const csv=await DATA['books.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='books'),seen=new Set();
   if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='b-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
     return {id,label:title,by:v('author'),status:v('status').toLowerCase(),rating:parseInt(v('rating'))||0,review:v('review'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link'),date:v('date'),cover:v('cover')}}).filter(Boolean)}}catch(e){}
+// Articles live in articles.csv beside this page: columns title,author,note,tags,link,date
+try{const csv=await DATA['articles.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='articles'),seen=new Set();
+  if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='a-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
+    return {id,label:title,by:v('author'),review:v('note'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link'),date:v('date')}}).filter(Boolean)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
@@ -644,7 +648,7 @@ const panel=document.getElementById('panel'),hint=document.getElementById('hint'
 function card(n){
   const paras=n.story||(n.review?[n.review]:null)||(n.note?[n.note]:[]);
   const rel=[...new Set([...(n.lvl?[]:pairs.filter(p=>p.a===n||p.b===n).sort((a,b)=>b.w-a.w).slice(0,12).map(p=>p.a===n?p.b:p.a)),...[...sibLinks,...kidDirect].filter(l=>l.source===n||l.target===n).map(l=>other(l,n))])];
-  const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):'',n.date?(n.status?'Since ':'Finished ')+fmtD(n.date):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
+  const kindLine=n.lvl?[n.status?cap(n.status)+' now':n.kind,n.by,n.rating?'★'.repeat(Math.min(5,n.rating|0)):'',n.date?(n.status?'Since ':n.kind==='Book'?'Finished ':'')+fmtD(n.date):''].filter(Boolean).join(' · '):n.children?[n.kind,n.kids.length+' '+(n.kids.length===1?'item':'items')].filter(Boolean).join(' · '):n.kind;
   return `<button type="button" class="close" aria-label="Close">×</button>`
    +(n.cover?`<div class="hero cover"><img src="${esc(COVERS[n.cover]||n.cover)}" alt="${esc(n.label)} cover"></div>`:n.photo?`<div class="hero photo"><img src="${esc(n.photo)}" alt="${esc(n.label)}"></div>`:n.art&&ART[n.art]?`<div class="hero">${ART[n.art]()}</div>`:'')
    +`<div class="body" style="${n.art||n.photo||n.cover?'':'padding-top:28px'}">`
