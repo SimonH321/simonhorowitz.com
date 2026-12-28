@@ -33,16 +33,21 @@ body{margin:0;background:radial-gradient(1100px 760px at 18% 8%,#2c1a3b 0%,trans
 #trail{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;font-size:14px;color:var(--mute)}
 #trail button{background:none;border:0;padding:2px 0;color:var(--mute);font:inherit;cursor:pointer}
 #trail button:hover,#trail [aria-current]{color:var(--ink)}
-.side{width:min(300px,86vw);display:flex;flex-direction:column;gap:8px}
+#scrim{position:fixed;inset:0;z-index:4;background:rgba(5,3,10,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#spot{position:fixed;z-index:5;left:50%;top:20vh;transform:translateX(-50%);width:min(620px,92vw);border-radius:18px;padding:10px;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.98)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+#spot form{background:rgba(255,255,255,.06);border:1px solid var(--line)}
+#tip{position:fixed;z-index:1;left:max(4vw,16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 23px);padding:6px 12px;border-radius:999px;font:13px Roboto,system-ui,sans-serif;color:var(--mute);cursor:pointer}
+#tip:hover{color:var(--ink)}
 .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 form{display:flex;gap:5px;border-radius:999px;padding:3px}
 form:focus-within{border-color:rgba(255,143,163,.55)}
-#q{flex:1;font:14px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:5px 11px;outline:none}
+#q{flex:1;font:17px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;padding:9px 14px;outline:none;min-width:0}
 #q::-webkit-search-cancel-button{filter:invert(1);opacity:.5}
 #go{font:500 13px Roboto,system-ui,sans-serif;border:0;border-radius:999px;padding:0 13px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:30px}
 #go:hover{background:#fff}
 #go:disabled{opacity:.5;cursor:default}
-#res{border-radius:14px;padding:11px 13px;max-height:min(44vh,380px);overflow:auto}
+#res{padding:11px 4px 4px;max-height:min(50vh,420px);overflow:auto}
 .st{font-size:13px;color:var(--mute)}
 .tie{font-size:15px;margin:8px 0 2px}
 .row{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;color:var(--ink);font:inherit;cursor:pointer}
@@ -146,7 +151,7 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 .dim{opacity:.1}
 .el{font-size:12px;fill:#d9cfe3;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;animation:fade .5s .25s backwards}
 @media(max-width:700px){
-  .top{flex-direction:column;align-items:stretch;gap:10px}.side{width:100%}#res{max-height:34vh}.hint{display:none}
+  .top{flex-direction:column;align-items:stretch;gap:10px}#res{max-height:34vh}#spot{top:10vh}.hint{display:none}
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:48svh;border-radius:20px 20px 0 0;transform:translateY(105%);padding-bottom:env(safe-area-inset-bottom,0px)}
   .hero{height:190px}
 }
@@ -159,11 +164,13 @@ svg text{font-family:Roboto,system-ui,sans-serif;pointer-events:none}
 <svg id="map" class="intro" aria-label="A map of things Simon likes, drawn as a night sky"><defs></defs></svg>
 <div class="top">
   <div><div class="name" id="home">Simon Horowitz</div><nav id="trail" aria-label="Where you are" hidden></nav></div>
-  <div class="side">
-    <form id="f" class="glass" role="search"><input id="q" type="search" autocomplete="off" aria-label="Search"><button id="go" type="submit">Search</button></form>
-    <div id="res" class="glass" hidden></div>
-  </div>
 </div>
+<div id="scrim" hidden></div>
+<div id="spot" class="glass" hidden role="dialog" aria-label="Search">
+  <form id="f" role="search"><input id="q" type="search" autocomplete="off" aria-label="Search" placeholder="Search the map\u2026"><button id="go" type="submit">Search</button></form>
+  <div id="res" hidden></div>
+</div>
+<button type="button" id="tip" class="glass" aria-label="Open search">\u2318K to search</button>
 <aside id="panel" class="glass" aria-live="polite"></aside>
 <nav id="lenses" class="glass" aria-label="Organize by"></nav>
 <button type="button" id="dl" class="glass" disabled>Download resume <span>todo</span></button>
@@ -705,13 +712,19 @@ panel.addEventListener('click',e=>{
   if(e.target.closest('.close'))return select(null);
   if(e.target.closest('[data-dive]'))return dive(sel);
   const b=e.target.closest('[data-id]');if(b)return dive(byId.get(b.dataset.id));
-  const f=e.target.closest('[data-f]');if(f){dive(null,true);q.value=f.dataset.f;q.dispatchEvent(new Event('input'))}
+  const f=e.target.closest('[data-f]');if(f){dive(null,true);openSpot();q.value=f.dataset.f;q.dispatchEvent(new Event('input'))}
 });
 document.getElementById('home').addEventListener('click',()=>{clearSearch();dive(null)});
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(focus)back();else if(sel)select(null);else clearSearch()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(focus)back();else if(sel)select(null);else if(spotOpen)closeSpot();else clearSearch()});
 
 /* ---------- search ---------- */
 const q=document.getElementById('q'),go=document.getElementById('go');
+const spotEl=document.getElementById('spot'),scrim=document.getElementById('scrim');let spotOpen=false;
+function openSpot(){if(spotOpen)return;spotOpen=true;spotEl.hidden=false;scrim.hidden=false;q.focus();q.select()}
+function closeSpot(){if(!spotOpen)return;spotOpen=false;spotEl.hidden=true;scrim.hidden=true;q.blur()}
+scrim.addEventListener('click',closeSpot);
+document.getElementById('tip').addEventListener('click',openSpot);
+addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey)return;if(e.key.toLowerCase()==='k'||e.key.toLowerCase()==='f'||e.key===' '){e.preventDefault();spotOpen?closeSpot():openSpot()}});
 function paintHits(){
   focusN=null;elG.selectAll('text').remove();
   const lit=new Set(matched);kidsAll.forEach(n=>{if(matched.has(n.id))lit.add(n.par.id)}); // a hit inside a collection keeps its collection lit
@@ -732,7 +745,7 @@ function show(status,tie,rows){
   res.hidden=false;
   res.innerHTML='<div class="st">'+esc(status)+'</div>'+(tie?'<div class="tie">'+esc(tie)+'</div>':'')+rows.map(r=>{const n=byId.get(r.id),sub=[n.lvl?'In '+n.par.label:'',r.why].filter(Boolean).join(' · ');return '<button type="button" class="row" data-id="'+esc(r.id)+'">'+dot(n)+'<span><b>'+esc(n.label)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>'}).join('');
 }
-res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)dive(byId.get(b.dataset.id))});
+res.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){closeSpot();dive(byId.get(b.dataset.id))}});
 const words=s=>String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[];
 const text=n=>[n.label,n.kind,n.by,n.status,n.note,n.review,...n.facets,...(n.story||[])].join(' ').replace(/\[\[|\]\]/g,' ');
 const literal=query=>{const terms=words(query);return nodes.filter(n=>terms.length&&terms.every(t=>words(text(n)).some(w=>w.startsWith(t)))).map(n=>({id:n.id}))};
