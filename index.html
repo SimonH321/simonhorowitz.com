@@ -7,7 +7,7 @@
 <link rel="preload" href="fonts/roboto-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* ask for the content straight away, all at once, while everything else loads */
-const DATA=Object.fromEntries(['map.json','contact.json','books.csv','covers.json','articles.csv'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
+const DATA=Object.fromEntries(['map.json','contact.json','books.csv','covers.json','articles.csv','quotes.csv','poems.csv'].map(f=>[f,fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.text():null).catch(()=>null)]))</script>
 <style>
 @font-face{font-family:Roboto;font-weight:300;font-display:swap;src:url(fonts/roboto-300.woff2) format("woff2")}
 @font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(fonts/roboto-400.woff2) format("woff2")}
@@ -195,6 +195,16 @@ try{const csv=await DATA['books.csv'];if(csv){const [head,...rows]=parseCSV(csv)
 try{const csv=await DATA['articles.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='articles'),seen=new Set();
   if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='a-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
     return {id,label:title,by:v('author'),review:v('note'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link'),date:v('date')}}).filter(Boolean)}}catch(e){}
+
+// Quotes live in quotes.csv beside this page: columns text,author,source,tags,date (long quotes get a shortened node label; the full text is the card's body)
+try{const csv=await DATA['quotes.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='quotes'),seen=new Set();
+  if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),text=v('text');if(!text)return null;let id='q-'+slug(text);while(seen.has(id))id+='-x';seen.add(id);
+    const label=text.length>90?text.slice(0,text.lastIndexOf(' ',90))+'\u2026':text;
+    return {id,label,by:[v('author'),v('source')].filter(Boolean).join(' \u00b7 '),review:text,facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),date:v('date')}}).filter(Boolean)}}catch(e){}
+// Poems live in poems.csv beside this page: columns title,author,source,note,tags,link,date
+try{const csv=await DATA['poems.csv'];if(csv){const [head,...rows]=parseCSV(csv),col=k=>head.findIndex(h=>h.trim().toLowerCase()===k),b=things.find(t=>t.id==='poems'),seen=new Set();
+  if(b)b.children=rows.map(x=>{const v=k=>(x[col(k)]||'').trim(),title=v('title');if(!title)return null;let id='p-'+slug(title);while(seen.has(id))id+='-x';seen.add(id);
+    return {id,label:title,by:[v('author'),v('source')].filter(Boolean).join(' \u00b7 '),review:v('note'),facets:v('tags').split(';').map(t=>t.trim().toLowerCase()).filter(Boolean),url:v('link'),date:v('date')}}).filter(Boolean)}}catch(e){}
 
 /* ---------- illustrations ---------- */
 const ART={
